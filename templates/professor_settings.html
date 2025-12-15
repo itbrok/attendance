@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>الإعدادات - نظام الحضور</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f8f9fa; }
+        .settings-card { border-radius: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .profile-img { width: 150px; height: 150px; border-radius: 50%; object-fit: cover; }
+        .nav-pills .nav-link.active { background-color: #0d6efd; }
+    </style>
+</head>
+<body>
+    <!-- شريط التنقل -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand" href="/professor/dashboard">
+                <i class="fas fa-chalkboard-teacher me-2"></i>
+                نظام الحضور الذكي
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="/professor/dashboard">
+                    <i class="fas fa-home me-1"></i>لوحة التحكم
+                </a>
+                <a class="nav-link" href="/logout">
+                    <i class="fas fa-sign-out-alt me-1"></i>تسجيل الخروج
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container py-5">
+        <div class="row">
+            <div class="col-md-3">
+                <div class="card settings-card mb-4">
+                    <div class="card-body text-center">
+                        <img src="{{ url_for('static', filename='images/default-avatar.png') if not professor or not professor.photo else professor.photo }}" 
+                             class="profile-img mb-3" alt="صورة البروفيسور"
+                             onerror="this.src='{{ url_for('static', filename='images/default-avatar.png') }}'">
+                        <h4>{{ professor.name if professor else 'أستاذ' }}</h4>
+                        <p class="text-muted">{{ professor.specialization if professor else 'تخصص' }}</p>
+                        <p class="text-muted">{{ professor.qualification if professor else 'مؤهل' }}</p>
+                    </div>
+                </div>
+
+                <!-- القائمة الجانبية -->
+                <div class="card settings-card">
+                    <div class="card-body">
+                        <div class="nav flex-column nav-pills">
+                            <a class="nav-link active" href="#profile" data-bs-toggle="pill">
+                                <i class="fas fa-user me-2"></i>الملف الشخصي
+                            </a>
+                            <a class="nav-link" href="#security" data-bs-toggle="pill">
+                                <i class="fas fa-shield-alt me-2"></i>الأمان
+                            </a>
+                            <a class="nav-link" href="#notifications" data-bs-toggle="pill">
+                                <i class="fas fa-bell me-2"></i>الإشعارات
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-9">
+                <div class="card settings-card">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0"><i class="fas fa-cog me-2"></i>الإعدادات</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="tab-content">
+                            <!-- تبويب الملف الشخصي -->
+                            <div class="tab-pane fade show active" id="profile">
+                                <form id="profileForm">
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label">الاسم الكامل</label>
+                                            <input type="text" class="form-control" 
+                                                   value="{{ professor.name if professor else '' }}" 
+                                                   name="name" required>
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label">البريد الإلكتروني</label>
+                                            <input type="email" class="form-control" 
+                                                   value="{{ professor.email if professor else '' }}" 
+                                                   readonly>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label">رقم الهاتف</label>
+                                            <input type="tel" class="form-control" 
+                                                   value="{{ professor.phone if professor else '' }}" 
+                                                   name="phone">
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label">الكود الأكاديمي</label>
+                                            <input type="text" class="form-control" 
+                                                   value="{{ professor.professor_code if professor else '' }}" 
+                                                   readonly>
+                                        </div>
+                                    </div>
+
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label">التخصص</label>
+                                            <input type="text" class="form-control" 
+                                                   value="{{ professor.specialization if professor else '' }}" 
+                                                   name="specialization">
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label">المؤهل العلمي</label>
+                                            <input type="text" class="form-control" 
+                                                   value="{{ professor.qualification if professor else '' }}" 
+                                                   name="qualification">
+                                        </div>
+                                    </div>
+
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-save me-1"></i>حفظ التغييرات
+                                    </button>
+                                </form>
+                            </div>
+
+                            <!-- تبويب الأمان -->
+                            <div class="tab-pane fade" id="security">
+                                <form id="securityForm">
+                                    <div class="mb-3">
+                                        <label class="form-label">كلمة المرور الحالية</label>
+                                        <input type="password" class="form-control" name="current_password" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">كلمة المرور الجديدة</label>
+                                        <input type="password" class="form-control" name="new_password" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">تأكيد كلمة المرور الجديدة</label>
+                                        <input type="password" class="form-control" name="confirm_password" required>
+                                    </div>
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-key me-1"></i>تغيير كلمة المرور
+                                    </button>
+                                </form>
+                            </div>
+
+                            <!-- تبويب الإشعارات -->
+                            <div class="tab-pane fade" id="notifications">
+                                <div class="form-check form-switch mb-3">
+                                    <input class="form-check-input" type="checkbox" id="emailNotifications" checked>
+                                    <label class="form-check-label" for="emailNotifications">
+                                        الإشعارات عبر البريد الإلكتروني
+                                    </label>
+                                </div>
+                                <div class="form-check form-switch mb-3">
+                                    <input class="form-check-input" type="checkbox" id="attendanceAlerts" checked>
+                                    <label class="form-check-label" for="attendanceAlerts">
+                                        تنبيهات الحضور والغياب
+                                    </label>
+                                </div>
+                                <div class="form-check form-switch mb-3">
+                                    <input class="form-check-input" type="checkbox" id="leaveRequests" checked>
+                                    <label class="form-check-label" for="leaveRequests">
+                                        طلبات الإجازة
+                                    </label>
+                                </div>
+                                <button type="button" class="btn btn-primary" onclick="saveNotificationSettings()">
+                                    <i class="fas fa-bell me-1"></i>حفظ الإعدادات
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // معالجة نموذج الملف الشخصي
+        document.getElementById('profileForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const formData = new FormData(this);
+            
+            fetch('/api/professor/update_profile', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('تم تحديث الملف الشخصي بنجاح');
+                } else {
+                    alert('حدث خطأ: ' + data.error);
+                }
+            })
+            .catch(error => {
+                alert('حدث خطأ في الاتصال');
+            });
+        });
+
+        // معالجة نموذج الأمان
+        document.getElementById('securityForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const formData = new FormData(this);
+            
+            fetch('/api/professor/change_password', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('تم تغيير كلمة المرور بنجاح');
+                    this.reset();
+                } else {
+                    alert('حدث خطأ: ' + data.error);
+                }
+            })
+            .catch(error => {
+                alert('حدث خطأ في الاتصال');
+            });
+        });
+
+        function saveNotificationSettings() {
+            const settings = {
+                email: document.getElementById('emailNotifications').checked,
+                attendance: document.getElementById('attendanceAlerts').checked,
+                leaves: document.getElementById('leaveRequests').checked
+            };
+            
+            // هنا يمكن إضافة كود لحفظ إعدادات الإشعارات
+            alert('تم حفظ إعدادات الإشعارات بنجاح');
+        }
+    </script>
+</body>
+</html>

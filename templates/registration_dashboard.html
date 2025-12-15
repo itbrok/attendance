@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة تحكم التسجيل - نظام الحضور الذكي</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --accent-color: #2ecc71;
+            --warning-color: #f39c12;
+            --danger-color: #e74c3c;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f7fa;
+            padding-top: 20px;
+        }
+        
+        .dashboard-header {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .stat-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+            border: none;
+            transition: transform 0.3s;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .stat-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            margin-bottom: 15px;
+        }
+        
+        .stat-number {
+            font-size: 32px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .stat-title {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 0;
+        }
+        
+        .nav-sidebar {
+            background: white;
+            border-radius: 12px;
+            padding: 0;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+            height: 100%;
+        }
+        
+        .nav-item {
+            border-bottom: 1px solid #eee;
+        }
+        
+        .nav-link {
+            padding: 15px 20px;
+            color: #333;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+        
+        .nav-link:hover, .nav-link.active {
+            background-color: #f8f9fa;
+            color: var(--secondary-color);
+            border-right: 4px solid var(--secondary-color);
+        }
+        
+        .nav-link i {
+            width: 24px;
+            text-align: center;
+            margin-left: 10px;
+        }
+        
+        .recent-list {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+        }
+        
+        .list-item {
+            padding: 15px 0;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            align-items: center;
+        }
+        
+        .list-item:last-child {
+            border-bottom: none;
+        }
+        
+        .list-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--secondary-color), #1abc9c);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            margin-left: 15px;
+        }
+        
+        .list-info h6 {
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+        
+        .list-info p {
+            margin: 0;
+            color: #666;
+            font-size: 13px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--secondary-color), #2980b9);
+            border: none;
+            padding: 10px 25px;
+            border-radius: 8px;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(52, 152, 219, 0.3);
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, var(--accent-color), #27ae60);
+            border: none;
+            padding: 10px 25px;
+            border-radius: 8px;
+            font-weight: 500;
+        }
+        
+        .alert {
+            border-radius: 10px;
+            border: none;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+        }
+        
+        .chart-container {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+        }
+        
+        .user-info {
+            background: rgba(255,255,255,0.1);
+            padding: 10px 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <!-- رأس الصفحة -->
+        <div class="dashboard-header">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <h2><i class="fas fa-user-graduate me-2"></i>لوحة تحكم قسم التسجيل</h2>
+                    <p class="mb-0">إدارة تسجيل الطلاب الجدد والمتابعة اليومية</p>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <div class="user-info d-inline-block">
+                        <i class="fas fa-user-circle me-2"></i>
+                        <span id="currentUserName">موظف التسجيل</span>
+                        <span class="mx-2">|</span>
+                        <a href="/logout" class="text-white text-decoration-none">
+                            <i class="fas fa-sign-out-alt me-1"></i>تسجيل الخروج
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row">
+            <!-- الشريط الجانبي -->
+            <div class="col-md-3 col-lg-2">
+                <div class="nav-sidebar sticky-top" style="top: 20px;">
+                    <nav class="nav flex-column">
+                        <a class="nav-link active" href="/registration/dashboard">
+                            <i class="fas fa-tachometer-alt"></i>لوحة التحكم
+                        </a>
+                        <a class="nav-link" href="/college_management">
+                            <i class="fas fa-user-plus"></i>        إدارة الكليات والأقسام
+                        </a>
+                        <a class="nav-link" href="/register_student">
+                            <i class="fas fa-user-plus"></i>تسجيل طالب جديد
+                        </a>
+                        <a class="nav-link" href="/face_registration">
+                            <i class="fas fa-camera"></i>تسجيل الوجوه
+                        </a>
+                        <a class="nav-link" href="/student_management">
+                            <i class="fas fa-users"></i>إدارة الطلاب
+                        </a>
+                        <a class="nav-link" href="/registration/user_management">
+                            <i class="fas fa-cog"></i>ادارة المستخدمين
+                        </a>
+                        <a class="nav-link" href="/registration/add_professor">
+                            <i class="fas fa-cog"></i>اضافة استاذ جديد
+                        </a>
+                        <a class="nav-link" href="/registration/add_head">
+                            <i class="fas fa-cog"></i>اضافة رئيس قسم جديد
+                        </a>
+                        <a class="nav-link" href="/settings">
+                            <i class="fas fa-cog"></i>الإعدادات
+                        </a>
+                    </nav>
+                </div>
+            </div>
+            
+            <!-- المحتوى الرئيسي -->
+            <div class="col-md-9 col-lg-10">
+                <!-- إحصائيات سريعة -->
+                <div class="row mb-4">
+                    <div class="col-md-3">
+                        <div class="stat-card">
+                            <div class="stat-icon" style="background: linear-gradient(135deg, #3498db, #2980b9);">
+                                <i class="fas fa-user-graduate text-white"></i>
+                            </div>
+                            <h3 class="stat-number" id="totalStudents">0</h3>
+                            <p class="stat-title">إجمالي الطلاب</p>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="stat-card">
+                            <div class="stat-icon" style="background: linear-gradient(135deg, #2ecc71, #27ae60);">
+                                <i class="fas fa-user-plus text-white"></i>
+                            </div>
+                            <h3 class="stat-number" id="newStudentsToday">0</h3>
+                            <p class="stat-title">طلاب جدد اليوم</p>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="stat-card">
+                            <div class="stat-icon" style="background: linear-gradient(135deg, #f39c12, #e67e22);">
+                                <i class="fas fa-camera text-white"></i>
+                            </div>
+                            <h3 class="stat-number" id="studentsWithoutFaces">0</h3>
+                            <p class="stat-title">بدون وجوه مسجلة</p>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="stat-card">
+                            <div class="stat-icon" style="background: linear-gradient(135deg, #9b59b6, #8e44ad);">
+                                <i class="fas fa-percentage text-white"></i>
+                            </div>
+                            <h3 class="stat-number" id="registrationRate">0%</h3>
+                            <p class="stat-title">معدل التسجيل</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- أزرار العمل -->
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h4 class="mb-0">الإجراءات السريعة</h4>
+                            <div>
+                                <button class="btn btn-primary me-2" onclick="window.location.href='/student_registration'">
+                                    <i class="fas fa-user-plus me-2"></i>تسجيل طالب جديد
+                                </button>
+                                <button class="btn btn-success" onclick="window.location.href='/face_registration'">
+                                    <i class="fas fa-camera me-2"></i>تسجيل وجوه
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle me-2"></i>
+                            مرحباً بك في لوحة تحكم قسم التسجيل. يمكنك تسجيل طلاب جدد، إدارة بيانات الطلاب، وتسجيل وجوههم للتعرف الذكي.
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row">
+                    <!-- الطلاب المسجلين حديثاً -->
+                    <div class="col-lg-8">
+                        <div class="recent-list mb-4">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h5 class="mb-0"><i class="fas fa-history me-2"></i>الطلاب المسجلين حديثاً</h5>
+                                <a href="/student_management" class="btn btn-sm btn-outline-primary">عرض الكل</a>
+                            </div>
+                            <div id="recentStudentsList">
+                                <!-- سيتم ملؤها بـ JavaScript -->
+                                <div class="text-center py-4">
+                                    <div class="spinner-border text-primary" role="status">
+                                        <span class="visually-hidden">جاري التحميل...</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- توزيع الطلاب حسب المستوى -->
+                        <div class="chart-container mb-4">
+                            <h5 class="mb-3"><i class="fas fa-chart-pie me-2"></i>توزيع الطلاب حسب المستوى</h5>
+                            <canvas id="studentsByLevelChart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <!-- الطلاب بدون وجوه -->
+                    <div class="col-lg-4">
+                        <div class="recent-list mb-4">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h5 class="mb-0"><i class="fas fa-exclamation-triangle me-2"></i>طلاب بدون وجوه مسجلة</h5>
+                                <span class="badge bg-warning" id="withoutFacesCount">0</span>
+                            </div>
+                            <div id="studentsWithoutFacesList">
+                                <!-- سيتم ملؤها بـ JavaScript -->
+                                <div class="text-center py-4">
+                                    <div class="spinner-border text-warning" role="status">
+                                        <span class="visually-hidden">جاري التحميل...</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- معلومات النظام -->
+                        <div class="stat-card">
+                            <h5><i class="fas fa-info-circle me-2 text-primary"></i>معلومات النظام</h5>
+                            <hr>
+                            <div class="mb-2">
+                                <small class="text-muted">آخر تحديث:</small>
+                                <p class="mb-0" id="lastUpdateTime">--:--</p>
+                            </div>
+                            <div class="mb-2">
+                                <small class="text-muted">حالة التعرف على الوجوه:</small>
+                                <p class="mb-0">
+                                    <span id="faceRecognitionStatus" class="badge bg-success">نشط</span>
+                                </p>
+                            </div>
+                            <div>
+                                <small class="text-muted">الوجوه المسجلة:</small>
+                                <p class="mb-0" id="registeredFacesCount">0 وجه</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        // تحديث اسم المستخدم
+        document.addEventListener('DOMContentLoaded', function() {
+            loadDashboardData();
+            setInterval(loadDashboardData, 30000); // تحديث كل 30 ثانية
+            
+            // تحديث الوقت
+            function updateTime() {
+                const now = new Date();
+                const timeString = now.toLocaleTimeString('ar-EG');
+                document.getElementById('lastUpdateTime').textContent = timeString;
+            }
+            
+            setInterval(updateTime, 1000);
+            updateTime();
+        });
+        
+        function loadDashboardData() {
+            fetch('/api/registration/dashboard_stats')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        updateDashboard(data.stats);
+                    }
+                })
+                .catch(error => console.error('Error:', error));
+            
+            fetch('/api/registration/recent_registrations')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        updateRecentStudents(data.recent_students);
+                    }
+                });
+            
+            fetch('/api/registration/students_without_faces')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        updateStudentsWithoutFaces(data.students);
+                    }
+                });
+        }
+        
+        function updateDashboard(stats) {
+            document.getElementById('totalStudents').textContent = stats.total_students.toLocaleString();
+            document.getElementById('newStudentsToday').textContent = stats.new_students_today;
+            document.getElementById('studentsWithoutFaces').textContent = stats.students_without_faces;
+            document.getElementById('withoutFacesCount').textContent = stats.students_without_faces;
+            document.getElementById('registrationRate').textContent = stats.registration_rate + '%';
+            
+            // تحديث الوجوه المسجلة
+            const registeredFaces = stats.total_students - stats.students_without_faces;
+            document.getElementById('registeredFacesCount').textContent = registeredFaces.toLocaleString() + ' وجه';
+            
+            // تحديث الرسم البياني
+            updateLevelChart(stats.students_by_level);
+        }
+        
+        function updateRecentStudents(students) {
+            const container = document.getElementById('recentStudentsList');
+            
+            if (students.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-4">
+                        <i class="fas fa-users fa-2x text-muted mb-3"></i>
+                        <p class="text-muted">لا توجد تسجيلات حديثة</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            let html = '';
+            students.forEach((student, index) => {
+                const initials = student.name.split(' ').map(n => n[0]).join('').toUpperCase();
+                const hasFaceBadge = student.has_face ? 
+                    '<span class="badge bg-success">لديه وجه</span>' : 
+                    '<span class="badge bg-warning">بدون وجه</span>';
+                
+                html += `
+                    <div class="list-item">
+                        <div class="list-avatar">${initials}</div>
+                        <div class="list-info flex-grow-1">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <h6 class="mb-0">${student.name}</h6>
+                                ${hasFaceBadge}
+                            </div>
+                            <p class="mb-1">${student.department} - ${student.level}</p>
+                            <small class="text-muted">
+                                <i class="fas fa-clock me-1"></i>${student.registration_date}
+                            </small>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+        }
+        
+        function updateStudentsWithoutFaces(students) {
+            const container = document.getElementById('studentsWithoutFacesList');
+            
+            if (students.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-4">
+                        <i class="fas fa-check-circle fa-2x text-success mb-3"></i>
+                        <p class="text-success">جميع الطلاب لديهم وجوه مسجلة</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            let html = '';
+            const displayCount = Math.min(students.length, 5);
+            
+            for (let i = 0; i < displayCount; i++) {
+                const student = students[i];
+                const initials = student.name.split(' ').map(n => n[0]).join('').toUpperCase();
+                
+                html += `
+                    <div class="list-item">
+                        <div class="list-avatar bg-warning">${initials}</div>
+                        <div class="list-info flex-grow-1">
+                            <h6 class="mb-0">${student.name}</h6>
+                            <p class="mb-1">${student.department} - ${student.level}</p>
+                            <small class="text-muted">
+                                <i class="fas fa-calendar me-1"></i>مسجل منذ ${student.days_since_registration} يوم
+                            </small>
+                        </div>
+                        <div>
+                            <button class="btn btn-sm btn-outline-primary" onclick="window.location.href='/face_registration?student_id=${student.student_id}'">
+                                <i class="fas fa-camera"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            if (students.length > 5) {
+                html += `
+                    <div class="text-center pt-2">
+                        <a href="/student_management?filter=without_faces" class="btn btn-sm btn-link">
+                            <i class="fas fa-arrow-left me-1"></i>عرض ${students.length - 5} طالب إضافي
+                        </a>
+                    </div>
+                `;
+            }
+            
+            container.innerHTML = html;
+        }
+        
+        let levelChart = null;
+        
+        function updateLevelChart(levelsData) {
+            const ctx = document.getElementById('studentsByLevelChart').getContext('2d');
+            
+            if (levelChart) {
+                levelChart.destroy();
+            }
+            
+            const labels = levelsData.map(item => item.level);
+            const data = levelsData.map(item => item.count);
+            
+            // ألوان متنوعة للرسم البياني
+            const colors = [
+                '#3498db', '#2ecc71', '#f39c12', '#e74c3c', 
+                '#9b59b6', '#1abc9c', '#d35400', '#34495e'
+            ];
+            
+            levelChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'عدد الطلاب',
+                        data: data,
+                        backgroundColor: colors,
+                        borderColor: colors.map(color => color.replace('0.8', '1')),
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `${context.label}: ${context.parsed.y} طالب`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return value;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // فحص حالة نظام التعرف على الوجوه
+        fetch('/api/system/status')
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    const statusElement = document.getElementById('faceRecognitionStatus');
+                    if (data.status.face_recognition_available && data.status.recognition_ready) {
+                        statusElement.textContent = 'نشط';
+                        statusElement.className = 'badge bg-success';
+                    } else if (data.status.face_recognition_available) {
+                        statusElement.textContent = 'غير جاهز';
+                        statusElement.className = 'badge bg-warning';
+                    } else {
+                        statusElement.textContent = 'غير متوفر';
+                        statusElement.className = 'badge bg-danger';
+                    }
+                }
+            });
+    </script>
+</body>
+</html>

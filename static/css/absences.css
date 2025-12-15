@@ -1,0 +1,271 @@
+/* تخصيصات صفحة إدارة الغيابات */
+
+/* تخصيصات الكارت الرئيسي */
+.card {
+    border: none;
+    border-radius: 15px;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+    overflow: hidden;
+    margin-bottom: 2rem;
+}
+
+.card-header {
+    border-radius: 15px 15px 0 0 !important;
+    padding: 1.5rem;
+}
+
+.bg-gradient-danger {
+    background: linear-gradient(135deg, #f5365c 0%, #f56036 100%);
+}
+
+/* تخصيصات الجدول */
+.table-responsive {
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid #e9ecef;
+}
+
+.table {
+    margin-bottom: 0;
+}
+
+.table thead th {
+    background-color: #343a40;
+    color: white;
+    font-weight: 600;
+    padding: 1rem;
+    border: none;
+}
+
+.table tbody tr {
+    transition: all 0.3s ease;
+}
+
+.table tbody tr:hover {
+    background-color: rgba(0, 123, 255, 0.05);
+    transform: translateY(-2px);
+}
+
+.table tbody td {
+    padding: 1rem;
+    vertical-align: middle;
+    border-top: 1px solid #e9ecef;
+}
+
+/* تخصيصات الأزرار */
+.btn {
+    border-radius: 8px;
+    font-weight: 600;
+    padding: 0.75rem 1.5rem;
+    transition: all 0.3s ease;
+    border: none;
+}
+
+.btn:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #5e72e4 0%, #825ee4 100%);
+}
+
+.btn-success {
+    background: linear-gradient(135deg, #2dce89 0%, #2dcecc 100%);
+}
+
+.btn-warning {
+    background: linear-gradient(135deg, #fb6340 0%, #fbb140 100%);
+}
+
+.btn-info {
+    background: linear-gradient(135deg, #11cdef 0%, #1171ef 100%);
+}
+
+.btn-outline-info {
+    color: #11cdef;
+    border: 2px solid #11cdef;
+    background: transparent;
+}
+
+.btn-outline-info:hover {
+    background: linear-gradient(135deg, #11cdef 0%, #1171ef 100%);
+    color: white;
+    border-color: transparent;
+}
+
+/* تخصيصات حقول الإدخال */
+.form-control, .form-select {
+    border-radius: 8px;
+    border: 2px solid #e9ecef;
+    padding: 0.75rem 1rem;
+    transition: all 0.3s ease;
+}
+
+.form-control:focus, .form-select:focus {
+    border-color: #5e72e4;
+    box-shadow: 0 0 0 0.2rem rgba(94, 114, 228, 0.25);
+}
+
+.form-label {
+    font-weight: 600;
+    color: #525f7f;
+    margin-bottom: 0.5rem;
+}
+
+/* تخصيصات الباجات */
+.badge {
+    padding: 0.5rem 1rem;
+    border-radius: 20px;
+    font-weight: 600;
+}
+
+.bg-success {
+    background: linear-gradient(135deg, #2dce89 0%, #2dcecc 100%);
+}
+
+.bg-danger {
+    background: linear-gradient(135deg, #f5365c 0%, #f56036 100%);
+}
+
+.bg-primary {
+    background: linear-gradient(135deg, #5e72e4 0%, #825ee4 100%);
+}
+
+/* تخصيصات أيقونة المستخدم */
+.rounded-circle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* تخصيصات الرسائل */
+.alert {
+    border-radius: 10px;
+    border: none;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+    animation: slideIn 0.3s ease;
+}
+
+@keyframes slideIn {
+    from {
+        transform: translateX(100%);
+        opacity: 0;
+    }
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+/* تخصيصات للطباعة */
+@media print {
+    .btn, .form-control, .form-select, .form-label, .text-center {
+        display: none !important;
+    }
+    
+    .table {
+        border: 2px solid #000;
+    }
+    
+    .table th {
+        background-color: #f8f9fa !important;
+        color: #000 !important;
+        border: 1px solid #000;
+    }
+    
+    .card {
+        box-shadow: none !important;
+        border: 1px solid #000;
+    }
+}
+
+/* تخصيصات للأجهزة المحمولة */
+@media (max-width: 768px) {
+    .card-header {
+        padding: 1rem;
+    }
+    
+    .btn {
+        padding: 0.5rem 1rem;
+        font-size: 0.9rem;
+    }
+    
+    .table-responsive {
+        font-size: 0.85rem;
+    }
+    
+    .table thead th,
+    .table tbody td {
+        padding: 0.5rem;
+    }
+}
+
+/* إضافات للنسخة المحسنة */
+.card-header.bg-gradient-danger {
+    background: linear-gradient(135deg, #f5365c 0%, #f56036 100%);
+}
+
+.card-header.bg-warning {
+    background: linear-gradient(135deg, #fb6340 0%, #fbb140 100%);
+}
+
+.badge.bg-warning {
+    background: linear-gradient(135deg, #fb6340 0%, #fbb140 100%);
+}
+
+.btn-group-sm .btn {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.875rem;
+}
+
+.statistics-section .card {
+    transition: all 0.3s ease;
+}
+
+.statistics-section .card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+}
+
+/* تخصيصات الجدول */
+.table-hover tbody tr:hover {
+    background-color: rgba(0, 123, 255, 0.05);
+}
+
+.table-striped tbody tr:nth-of-type(odd) {
+    background-color: rgba(0, 0, 0, 0.02);
+}
+
+/* تخصيصات الأزرار */
+.btn-success {
+    background: linear-gradient(135deg, #2dce89 0%, #2dcecc 100%);
+}
+
+.btn-warning {
+    background: linear-gradient(135deg, #fb6340 0%, #fbb140 100%);
+}
+
+.btn-info {
+    background: linear-gradient(135deg, #11cdef 0%, #1171ef 100%);
+}
+
+.btn-danger {
+    background: linear-gradient(135deg, #f5365c 0%, #f56036 100%);
+}
+
+/* تحسينات للواجهة */
+#noDataMessage {
+    animation: fadeIn 0.5s ease;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(-20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}

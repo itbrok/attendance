@@ -1,0 +1,441 @@
+/* =============================================
+   إضافة مادة جديدة - تنسيقات مخصصة
+   ============================================= */
+
+/* المتغيرات */
+:root {
+    --primary-color: #ffc107;
+    --primary-dark: #ff9800;
+    --secondary-color: #6c757d;
+    --success-color: #28a745;
+    --danger-color: #dc3545;
+    --warning-color: #ffc107;
+    --info-color: #17a2b8;
+    --light-color: #f8f9fa;
+    --dark-color: #343a40;
+}
+
+/* تنسيقات عامة */
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+    min-height: 100vh;
+    padding-top: 20px;
+    padding-bottom: 50px;
+}
+
+/* تنسيقات البطاقة الرئيسية */
+.main-card {
+    border-radius: 15px;
+    overflow: hidden;
+    border: none;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+    transition: all 0.3s ease;
+    background: white;
+}
+
+.main-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.15);
+}
+
+.card-header-custom {
+    background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-dark) 100%);
+    padding: 1.5rem;
+    border-bottom: none;
+}
+
+.card-header-custom h4 {
+    color: white;
+    font-weight: 700;
+    margin: 0;
+    font-size: 1.5rem;
+}
+
+.badge-new {
+    background: rgba(255, 255, 255, 0.2);
+    color: white;
+    padding: 0.5rem 1rem;
+    border-radius: 20px;
+    font-weight: 600;
+}
+
+/* تنسيقات الحقول */
+.form-label {
+    font-weight: 600;
+    color: #333;
+    margin-bottom: 0.5rem;
+    font-size: 0.95rem;
+}
+
+.required-star {
+    color: var(--danger-color);
+    font-size: 1.2em;
+    margin-right: 4px;
+}
+
+.input-group-custom {
+    border-radius: 10px;
+    overflow: hidden;
+    transition: all 0.3s ease;
+}
+
+.input-group-custom:hover {
+    box-shadow: 0 0 0 2px rgba(255, 193, 7, 0.2);
+}
+
+.input-group-text-custom {
+    background-color: var(--light-color);
+    border: 1px solid #dee2e6;
+    border-right: none;
+    padding: 0.75rem 1rem;
+    min-width: 50px;
+    justify-content: center;
+    font-weight: 500;
+}
+
+.form-control-custom, .form-select-custom {
+    border: 1px solid #dee2e6;
+    border-left: none;
+    padding: 0.75rem;
+    height: calc(3.5rem + 2px);
+    font-size: 1rem;
+    transition: all 0.3s ease;
+    direction: rtl;
+    text-align: right;
+}
+
+textarea.form-control-custom {
+    height: auto;
+    resize: vertical;
+    min-height: 120px;
+}
+
+.form-control-custom:focus, .form-select-custom:focus {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 0.25rem rgba(255, 193, 7, 0.25);
+    outline: none;
+    background-color: #fffdf5;
+}
+
+/* تنسيقات النصوص المساعدة */
+.form-text-custom {
+    font-size: 0.85rem;
+    margin-top: 0.25rem;
+    color: #6c757d;
+    display: block;
+}
+
+/* تنسيقات الأزرار */
+.btn-custom {
+    border-radius: 10px;
+    font-weight: 600;
+    transition: all 0.3s ease;
+    border: none;
+    font-size: 1.1rem;
+    padding: 1rem 2rem;
+}
+
+.btn-warning-custom {
+    background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-dark) 100%);
+    color: #212529;
+}
+
+.btn-warning-custom:hover {
+    background: linear-gradient(135deg, var(--primary-dark) 0%, #ff5722 100%);
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(255, 152, 0, 0.3);
+}
+
+.btn-secondary-custom {
+    background: linear-gradient(135deg, var(--secondary-color) 0%, #5a6268 100%);
+    color: white;
+}
+
+.btn-secondary-custom:hover {
+    background: linear-gradient(135deg, #5a6268 0%, #495057 100%);
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(108, 117, 125, 0.3);
+}
+
+.btn-outline-danger-custom {
+    border: 2px solid var(--danger-color);
+    color: var(--danger-color);
+    background: transparent;
+}
+
+.btn-outline-danger-custom:hover {
+    background: var(--danger-color);
+    color: white;
+    border-color: var(--danger-color);
+}
+
+.btn-outline-info-custom {
+    border: 2px solid var(--info-color);
+    color: var(--info-color);
+    background: transparent;
+}
+
+.btn-outline-info-custom:hover {
+    background: var(--info-color);
+    color: white;
+    border-color: var(--info-color);
+}
+
+/* تنسيقات البطاقة المساعدة */
+.helper-card {
+    border-radius: 10px;
+    border: 1px solid #dee2e6;
+    background: white;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+    margin-top: 2rem;
+}
+
+.helper-card .card-header {
+    background: var(--light-color);
+    border-bottom: 1px solid #dee2e6;
+    padding: 1rem 1.5rem;
+}
+
+.helper-card .card-header h6 {
+    color: #495057;
+    font-weight: 600;
+    margin: 0;
+}
+
+.info-circle {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    margin-left: 1rem;
+}
+
+/* تنسيقات التنبيهات */
+.alert-custom {
+    border-radius: 10px;
+    border: none;
+    padding: 1rem;
+    margin-bottom: 1rem;
+    animation: fadeIn 0.3s ease-out;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* تنسيقات الأحرف المتبقية */
+.char-counter {
+    font-size: 0.85rem;
+    text-align: left;
+    margin-top: 0.25rem;
+    transition: all 0.3s ease;
+}
+
+.char-counter.warning {
+    color: var(--warning-color);
+    font-weight: 600;
+}
+
+.char-counter.danger {
+    color: var(--danger-color);
+    font-weight: 700;
+}
+
+/* تنسيقات الإكمال التلقائي */
+.autocomplete-suggestions {
+    position: absolute;
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+    max-height: 200px;
+    overflow-y: auto;
+    z-index: 1000;
+    width: calc(100% - 50px);
+    margin-top: -1px;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+}
+
+.autocomplete-suggestion {
+    padding: 10px 15px;
+    cursor: pointer;
+    border-bottom: 1px solid #eee;
+    text-align: right;
+    transition: background-color 0.2s;
+}
+
+.autocomplete-suggestion:hover,
+.autocomplete-suggestion.active {
+    background-color: var(--primary-color);
+    color: #212529;
+}
+
+/* تنسيقات منطقة النصائح */
+.quick-tips {
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    border-left: 4px solid var(--primary-color);
+    border-radius: 8px;
+    padding: 1rem;
+    margin-top: 1.5rem;
+}
+
+.quick-tips h6 {
+    color: #495057;
+    font-weight: 600;
+    margin-bottom: 0.75rem;
+}
+
+.quick-tips ul {
+    padding-right: 1.5rem;
+    margin-bottom: 0;
+}
+
+.quick-tips li {
+    margin-bottom: 0.25rem;
+    line-height: 1.5;
+    color: #6c757d;
+}
+
+/* تنسيقات حالة التحميل */
+.loading-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(255, 255, 255, 0.95);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 9999;
+    display: none;
+}
+
+.loading-spinner {
+    width: 60px;
+    height: 60px;
+    border: 5px solid #f3f3f3;
+    border-top: 5px solid var(--primary-color);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* تأثيرات الحركة */
+@keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(255, 193, 7, 0.4); }
+    70% { box-shadow: 0 0 0 10px rgba(255, 193, 7, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(255, 193, 7, 0); }
+}
+
+.form-control-custom:focus {
+    animation: pulse 1.5s infinite;
+}
+
+/* تنسيقات للشاشات الصغيرة */
+@media (max-width: 768px) {
+    .main-card, .helper-card {
+        margin: 0 10px;
+    }
+    
+    .btn-custom {
+        padding: 0.75rem 1.5rem;
+        font-size: 1rem;
+    }
+    
+    .form-control-custom, .form-select-custom {
+        height: calc(3rem + 2px);
+        font-size: 16px;
+    }
+    
+    .card-header-custom h4 {
+        font-size: 1.3rem;
+    }
+    
+    .d-flex.gap-2 {
+        flex-direction: column;
+    }
+    
+    .btn-custom {
+        width: 100%;
+        margin-bottom: 10px;
+    }
+}
+
+@media (max-width: 576px) {
+    .container {
+        padding: 0 15px;
+    }
+    
+    .col-md-4, .col-md-6 {
+        margin-bottom: 1rem;
+    }
+    
+    .info-circle {
+        margin-left: 0.5rem;
+        margin-bottom: 0.5rem;
+    }
+    
+    .quick-tips ul {
+        padding-right: 1rem;
+    }
+}
+
+/* تنسيقات خاصة للنجاح والخطأ */
+.is-valid {
+    border-color: var(--success-color) !important;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3e%3cpath fill='%2328a745' d='M2.3 6.73L.6 4.53c-.4-1.04.46-1.4 1.1-.8l1.1 1.4 3.4-3.8c.6-.63 1.6-.27 1.2.7l-4 4.6c-.43.5-.8.4-1.1.1z'/%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: right calc(0.375em + 0.1875rem) center;
+    background-size: calc(0.75em + 0.375rem) calc(0.75em + 0.375rem);
+}
+
+.is-invalid {
+    border-color: var(--danger-color) !important;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' width='12' height='12' fill='none' stroke='%23dc3545'%3e%3ccircle cx='6' cy='6' r='4.5'/%3e%3cpath stroke-linejoin='round' d='M5.8 3.6h.4L6 6.5z'/%3e%3ccircle cx='6' cy='8.2' r='.6' fill='%23dc3545' stroke='none'/%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: right calc(0.375em + 0.1875rem) center;
+    background-size: calc(0.75em + 0.375rem) calc(0.75em + 0.375rem);
+}
+
+.invalid-feedback {
+    display: block;
+    font-size: 0.85rem;
+    margin-top: 0.25rem;
+    color: var(--danger-color);
+    animation: fadeIn 0.3s ease-out;
+}
+
+/* تأثيرات خاصة */
+.typing-effect {
+    background-color: rgba(255, 193, 7, 0.1);
+    border-color: var(--primary-color) !important;
+}
+
+/* تنسيقات الـ Placeholder */
+::placeholder {
+    color: #6c757d;
+    opacity: 0.7;
+    font-style: italic;
+}
+
+:-ms-input-placeholder {
+    color: #6c757d;
+    opacity: 0.7;
+    font-style: italic;
+}
+
+::-ms-input-placeholder {
+    color: #6c757d;
+    opacity: 0.7;
+    font-style: italic;
+}

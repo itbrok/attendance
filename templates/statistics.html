@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام الحضور - الإحصائيات</title>
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #34495e;
+            --accent-color: #3498db;
+            --success-color: #27ae60;
+            --warning-color: #f39c12;
+            --danger-color: #e74c3c;
+        }
+        
+        body {
+            font-family: 'Tahoma', 'Arial', sans-serif;
+            background-color: #f8f9fa;
+            line-height: 1.6;
+        }
+        
+        .sidebar {
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            color: white;
+            min-height: 100vh;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+        }
+        
+        .sidebar .nav-link {
+            color: rgba(255, 255, 255, 0.8);
+            border-radius: 0.5rem;
+            margin-bottom: 0.25rem;
+            transition: all 0.3s ease;
+            padding: 0.75rem 1rem;
+        }
+        
+        .sidebar .nav-link:hover {
+            color: white;
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateX(-5px);
+        }
+        
+        .sidebar .nav-link.active {
+            color: white;
+            background: rgba(255, 255, 255, 0.2);
+            font-weight: bold;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+        
+        .stat-card {
+            transition: all 0.3s ease;
+            border: none;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+        
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 100%;
+            height: 4px;
+            background: rgba(255,255,255,0.5);
+        }
+        
+        .bg-gradient-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+        }
+        
+        .bg-gradient-success {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%) !important;
+        }
+        
+        .bg-gradient-warning {
+            background: linear-gradient(135deg, #f7971e 0%, #ffd200 100%) !important;
+        }
+        
+        .bg-gradient-danger {
+            background: linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%) !important;
+        }
+        
+        .bg-gradient-info {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%) !important;
+        }
+        
+        .bg-gradient-secondary {
+            background: linear-gradient(135deg, #868f96 0%, #596164 100%) !important;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 300px;
+            width: 100%;
+        }
+        
+        .list-group-item {
+            border: none;
+            border-bottom: 1px solid rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+        }
+        
+        .list-group-item:hover {
+            background-color: #f8f9fa;
+            transform: translateX(-5px);
+        }
+        
+        .list-group-item:last-child {
+            border-bottom: none;
+        }
+        
+        .btn-group .btn.active {
+            background-color: var(--accent-color);
+            color: white;
+            border-color: var(--accent-color);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            min-width: 300px;
+            animation: slideIn 0.3s ease;
+        }
+        
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #3498db;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .progress {
+            overflow: visible;
+        }
+        
+        .progress-bar {
+            position: relative;
+            overflow: visible;
+        }
+        
+        .progress-bar::after {
+            content: attr(data-percentage);
+            position: absolute;
+            right: 5px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: white;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        /* تخصيص Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: var(--accent-color);
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: #2980b9;
+        }
+        
+        /* تأثيرات للبطاقات */
+        .card {
+            border: none;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+        }
+        
+        .card:hover {
+            box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+        }
+        
+        .card-header {
+            border-bottom: 1px solid rgba(0,0,0,0.1);
+            font-weight: bold;
+        }
+        
+        /* تخصيص الجداول */
+        .table th {
+            border-top: none;
+            font-weight: 600;
+            color: var(--primary-color);
+        }
+        
+        .table-hover tbody tr:hover {
+            background-color: rgba(52, 152, 219, 0.1);
+        }
+        
+        /* زر التحديث العائم */
+        .floating-refresh-btn {
+            position: fixed;
+            bottom: 30px;
+            left: 30px;
+            z-index: 1000;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            transition: all 0.3s ease;
+        }
+        
+        .floating-refresh-btn:hover {
+            transform: scale(1.1) rotate(180deg);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="row">
+            <!-- الشريط الجانبي -->
+            <div class="col-md-3 sidebar p-0">
+                <div class="p-4 text-center border-bottom border-secondary">
+                    <div class="bg-gradient-info rounded-circle d-inline-flex align-items-center justify-content-center mb-3" 
+                         style="width: 80px; height: 80px;">
+                        <i class="fas fa-chart-line text-white fa-2x"></i>
+                    </div>
+                    <h5 class="text-white mb-1">الإحصائيات</h5>
+                    <p class="text-light mb-0 small">نظام الحضور الذكي</p>
+                </div>
+                
+                <div class="p-3">
+                    <ul class="nav nav-pills flex-column">
+                        <li class="nav-item">
+                            <a class="nav-link" href="/dashboard">
+                                <i class="fas fa-tachometer-alt me-2"></i> لوحة التحكم
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link active" href="/statistics">
+                                <i class="fas fa-chart-line me-2"></i> الإحصائيات
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/reports">
+                                <i class="fas fa-chart-bar me-2"></i> التقارير
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/absences">
+                                <i class="fas fa-user-times me-2"></i> إدارة الغيابات
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/students">
+                                <i class="fas fa-users me-2"></i> الطلاب
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/professors">
+                                <i class="fas fa-chalkboard-teacher me-2"></i> الأساتذة
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/courses">
+                                <i class="fas fa-book me-2"></i> المواد
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/settings">
+                                <i class="fas fa-cogs me-2"></i> الإعدادات
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- المحتوى الرئيسي -->
+            <div class="col-md-9">
+                <!-- شريط العنوان -->
+                <div class="row mt-3">
+                    <div class="col-12">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h2 class="text-primary">
+                                <i class="fas fa-chart-line me-2"></i> الإحصائيات والتقارير العامة
+                            </h2>
+                            <div class="d-flex gap-2">
+                                <button class="btn btn-outline-primary">
+                                    <i class="fas fa-download me-1"></i> تصدير
+                                </button>
+                                <button class="btn btn-outline-secondary">
+                                    <i class="fas fa-print me-1"></i> طباعة
+                                </button>
+                            </div>
+                        </div>
+                        <p class="text-muted">نظرة شاملة على إحصائيات الحضور والغياب في النظام</p>
+                    </div>
+                </div>
+
+                <!-- فلاتر البيانات -->
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <div class="card">
+                            <div class="card-header bg-light">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <h6 class="mb-0">
+                                        <i class="fas fa-filter me-2"></i> فلاتر البيانات
+                                    </h6>
+                                    <button id="refreshBtn" class="btn btn-outline-primary btn-sm">
+                                        <i class="fas fa-sync-alt me-1"></i> تحديث البيانات
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <div class="row g-3">
+                                    <div class="col-md-3">
+                                        <label class="form-label fw-semibold">نطاق الوقت:</label>
+                                        <select class="form-select" id="timeRange">
+                                            <option value="7">آخر أسبوع</option>
+                                            <option value="30" selected>آخر شهر</option>
+                                            <option value="90">آخر 3 أشهر</option>
+                                            <option value="365">آخر سنة</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label fw-semibold">القسم:</label>
+                                        <select class="form-select" id="departmentFilter">
+                                            <option value="all">جميع الأقسام</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label fw-semibold">المستوى:</label>
+                                        <select class="form-select" id="levelFilter">
+                                            <option value="all">جميع المستويات</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label fw-semibold">نوع التقرير:</label>
+                                        <div class="btn-group w-100">
+                                            <button class="btn btn-outline-primary active" data-range="15">تفصيلي</button>
+                                            <button class="btn btn-outline-primary" data-range="30">إجمالي</button>
+                                            <button class="btn btn-outline-primary" data-range="90">مقارن</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- بطاقات الإحصائيات الرئيسية -->
+                <div class="row mb-4">
+                    <div class="col-md-3">
+                        <div class="stat-card bg-gradient-primary rounded-4 text-center text-white p-4">
+                            <i class="fas fa-users fa-3x mb-3 opacity-75"></i>
+                            <h2 class="fw-bold" id="totalStudents">0</h2>
+                            <p class="mb-0">إجمالي الطلاب</p>
+                            <small class="opacity-75" id="studentsChange">+0% عن الشهر الماضي</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="stat-card bg-gradient-success rounded-4 text-center text-white p-4">
+                            <i class="fas fa-user-check fa-3x mb-3 opacity-75"></i>
+                            <h2 class="fw-bold" id="attendancePercentage">0%</h2>
+                            <p class="mb-0">متوسط الحضور</p>
+                            <small class="opacity-75" id="attendanceChange">+0% عن الأسبوع الماضي</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="stat-card bg-gradient-warning rounded-4 text-center text-white p-4">
+                            <i class="fas fa-chalkboard-teacher fa-3x mb-3 opacity-75"></i>
+                            <h2 class="fw-bold" id="totalProfessors">0</h2>
+                            <p class="mb-0">عدد الأساتذة</p>
+                            <small class="opacity-75" id="professorsChange">+0 جديد</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="stat-card bg-gradient-danger rounded-4 text-center text-white p-4">
+                            <i class="fas fa-user-times fa-3x mb-3 opacity-75"></i>
+                            <h2 class="fw-bold" id="absencePercentage">0%</h2>
+                            <p class="mb-0">متوسط الغياب</p>
+                            <small class="opacity-75" id="absenceChange">-0% عن الشهر الماضي</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- الرسوم البيانية الرئيسية -->
+                <div class="row mb-4">
+                    <div class="col-md-8">
+                        <div class="card h-100">
+                            <div class="card-header bg-light">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <h6 class="mb-0">اتجاه الحضور خلال الفترة</h6>
+                                    <select class="form-select form-select-sm w-auto" id="trendRange">
+                                        <option value="15">15 يوم</option>
+                                        <option value="30">30 يوم</option>
+                                        <option value="90">3 أشهر</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <div class="chart-container">
+                                    <canvas id="attendanceTrend"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card h-100">
+                            <div class="card-header bg-light">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <h6 class="mb-0">توزيع الطلاب</h6>
+                                    <div class="dropdown">
+                                        <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                            <i class="fas fa-cog"></i>
+                                        </button>
+                                        <ul class="dropdown-menu">
+                                            <li><a class="dropdown-item" href="#" data-type="level">حسب المستوى</a></li>
+                                            <li><a class="dropdown-item" href="#" data-type="department">حسب القسم</a></li>
+                                            <li><a class="dropdown-item" href="#" data-type="gender">حسب الجنس</a></li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <div class="chart-container">
+                                    <canvas id="studentsDistribution"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- المزيد من الإحصائيات -->
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="card h-100">
+                            <div class="card-header bg-light">
+                                <h6 class="mb-0">نسبة الحضور حسب الأقسام</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="chart-container">
+                                    <canvas id="attendanceByDepartment"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-header bg-success text-white">
+                                <h6 class="mb-0">أعلى الأقسام حضوراً</h6>
+                            </div>
+                            <div class="card-body">
+                                <div id="topDepartmentsList">
+                                    <!-- سيتم ملؤها بالبيانات -->
+                                    <div class="text-center py-4">
+                                        <div class="loading-spinner"></div>
+                                        <p class="text-muted mt-2">جارٍ تحميل البيانات...</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card mt-3">
+                            <div class="card-header bg-warning text-white">
+                                <h6 class="mb-0">أكثر المواد غياباً</h6>
+                            </div>
+                            <div class="card-body">
+                                <div id="topAbsenceCoursesList">
+                                    <!-- سيتم ملؤها بالبيانات -->
+                                    <div class="text-center py-4">
+                                        <div class="loading-spinner"></div>
+                                        <p class="text-muted mt-2">جارٍ تحميل البيانات...</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- إحصائيات إضافية -->
+                <div class="row mt-4">
+                    <div class="col-12">
+                        <div class="card">
+                            <div class="card-header bg-info text-white">
+                                <h6 class="mb-0">مؤشرات الأداء الرئيسية</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="row text-center">
+                                    <div class="col-md-2">
+                                        <div class="border rounded p-3">
+                                            <i class="fas fa-graduation-cap fa-2x text-primary mb-2"></i>
+                                            <h5 id="successRate">0%</h5>
+                                            <small>معدل النجاح</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-2">
+                                        <div class="border rounded p-3">
+                                            <i class="fas fa-user-graduate fa-2x text-success mb-2"></i>
+                                            <h5 id="completionRate">0%</h5>
+                                            <small>نسبة الإكمال</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-2">
+                                        <div class="border rounded p-3">
+                                            <i class="fas fa-clock fa-2x text-warning mb-2"></i>
+                                            <h5 id="punctualityRate">0%</h5>
+                                            <small>الانتظام</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-2">
+                                        <div class="border rounded p-3">
+                                            <i class="fas fa-chart-line fa-2x text-info mb-2"></i>
+                                            <h5 id="improvementRate">0%</h5>
+                                            <small>معدل التحسن</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-2">
+                                        <div class="border rounded p-3">
+                                            <i class="fas fa-award fa-2x text-danger mb-2"></i>
+                                            <h5 id="excellenceRate">0%</h5>
+                                            <small>نسبة التميز</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-2">
+                                        <div class="border rounded p-3">
+                                            <i class="fas fa-heart fa-2x text-secondary mb-2"></i>
+                                            <h5 id="satisfactionRate">0%</h5>
+                                            <small>رضا المستخدمين</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- زر التحديث العائم -->
+    <button class="btn btn-primary floating-refresh-btn" id="floatingRefreshBtn">
+        <i class="fas fa-sync-alt fa-lg"></i>
+    </button>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- JavaScript المخصص -->
+    <script src="static/js/statistics.js"></script>
+</body>
+</html>

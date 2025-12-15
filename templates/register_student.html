@@ -1,0 +1,378 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <!-- الشريط الجانبي -->
+        <div class="col-md-3 sidebar min-vh-100 p-0">
+            <div class="p-4 text-center border-bottom border-secondary">
+                <div class="bg-gradient-primary rounded-circle d-inline-flex align-items-center justify-content-center mb-3" 
+                     style="width: 70px; height: 70px;">
+                    <i class="fas fa-user-plus text-white fa-2x"></i>
+                </div>
+                <h5 class="text-white mb-1">تسجيل طالب</h5>
+                <p class="text-light mb-0 small">{{ session.user_name }}</p>
+            </div>
+            
+            <div class="p-3">
+                <ul class="nav nav-pills flex-column">
+                    {% if session.user_type == 'head' %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="/head/dashboard">
+                            <i class="fas fa-tachometer-alt me-2"></i> لوحة التحكم
+                        </a>
+                    </li>
+                    {% else %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="/registration/dashboard">
+                            <i class="fas fa-tachometer-alt me-2"></i> لوحة التحكم
+                        </a>
+                    </li>
+                    {% endif %}
+                    <li class="nav-item">
+                        <a class="nav-link active" href="/register_student">
+                            <i class="fas fa-user-plus me-2"></i> تسجيل طالب
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('face_registration') }}">
+                            <i class="fas fa-users me-2"></i> تسجيل صورة الطالب
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/student_management">
+                            <i class="fas fa-users me-2"></i> إدارة الطلاب
+                        </a>
+                    </li>
+                    {% if session.user_type == 'head' %}
+                    {% endif %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="/settings">
+                            <i class="fas fa-cogs me-2"></i> الإعدادات
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- المحتوى الرئيسي -->
+        <div class="col-md-9">
+            <div class="row justify-content-center">
+                <div class="col-md-10 col-lg-8">
+                    <div class="card shadow-lg">
+                        <div class="card-header bg-gradient-primary text-white">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <h4 class="mb-0">
+                                    <i class="fas fa-user-plus me-2"></i> تسجيل طالب جديد
+                                </h4>
+                                <div class="badge bg-light text-dark">
+                                    <i class="fas fa-plus me-1"></i> جديد
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-body p-4">
+                            <form id="studentRegistrationForm" action="/api/register_student" method="POST" enctype="multipart/form-data">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="mb-4">
+                                            <label class="form-label fw-semibold">اسم الطالب</label>
+                                            <div class="input-group">
+                                                <span class="input-group-text bg-light">
+                                                    <i class="fas fa-user text-primary"></i>
+                                                </span>
+                                                <input type="text" class="form-control" name="name" placeholder="ادخل اسم الطالب" required>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-4">
+                                            <label class="form-label fw-semibold">رقم الهاتف</label>
+                                            <div class="input-group">
+                                                <span class="input-group-text bg-light">
+                                                    <i class="fas fa-phone text-primary"></i>
+                                                </span>
+                                                <input type="tel" class="form-control" name="phone" placeholder="ادخل رقم الهاتف" required>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="mb-4">
+                                            <label class="form-label fw-semibold">تاريخ الميلاد</label>
+                                            <div class="input-group">
+                                                <span class="input-group-text bg-light">
+                                                    <i class="fas fa-calendar text-primary"></i>
+                                                </span>
+                                                <input type="date" class="form-control" name="birth_date" required>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-4">
+                                            <label class="form-label fw-semibold">الكليّة</label>
+                                            <div class="input-group">
+                                                <span class="input-group-text bg-light">
+                                                    <i class="fas fa-building text-primary"></i>
+                                                </span>
+                                                <select class="form-select" name="college_id" required>
+                                                    <option value="">اختر الكلية</option>
+                                                    <option value="1">كلية علوم الحاسوب</option>
+                                                    <option value="2">كلية الهندسة</option>
+                                                    <option value="3">كلية إدارة الأعمال</option>
+                                                    <option value="4">كلية العلوم</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="mb-4">
+                                            <label class="form-label fw-semibold">القسم</label>
+                                            <div class="input-group">
+                                                <span class="input-group-text bg-light">
+                                                    <i class="fas fa-layer-group text-primary"></i>
+                                                </span>
+                                                <select class="form-select" name="department_id" required>
+                                                    <option value="">اختر القسم</option>
+                                                    <option value="1">قسم علوم الحاسوب</option>
+                                                    <option value="2">قسم هندسة البرمجيات</option>
+                                                    <option value="3">قسم الشبكات</option>
+                                                    <option value="4">قسم هندسة الحاسوب</option>
+                                                    <option value="5">قسم الإلكترونيات</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-4">
+                                            <label class="form-label fw-semibold">المستوى</label>
+                                            <div class="input-group">
+                                                <span class="input-group-text bg-light">
+                                                    <i class="fas fa-graduation-cap text-primary"></i>
+                                                </span>
+                                                <select class="form-select" name="level_id" required>
+                                                    <option value="">اختر المستوى</option>
+                                                    <option value="1">المستوى الأول</option>
+                                                    <option value="2">المستوى الثاني</option>
+                                                    <option value="3">المستوى الثالث</option>
+                                                    <option value="4">المستوى الرابع</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="mb-4">
+                                            <label class="form-label fw-semibold">نوع الدراسة</label>
+                                            <div class="input-group">
+                                                <span class="input-group-text bg-light">
+                                                    <i class="fas fa-clock text-primary"></i>
+                                                </span>
+                                                <select class="form-select" name="study_type" required>
+                                                    <option value="">اختر النوع</option>
+                                                    <option value="صباحي">صباحي</option>
+                                                    <option value="مسائي">مسائي</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-4">
+                                            <label class="form-label fw-semibold">صورة الوجه</label>
+                                            <input type="file" class="form-control" name="face_image" accept="image/*">
+                                            <small class="form-text text-muted">سيتم استخدام الصورة لتسجيل الطالب في النظام (اختياري)</small>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="mb-4">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="agreeTerms" required>
+                                        <label class="form-check-label" for="agreeTerms">
+                                            أوافق على شروط استخدام النظام وسياسة الخصوصية
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div class="d-grid gap-3 mt-4">
+                                    <button type="submit" class="btn btn-primary btn-lg py-3 fw-semibold">
+                                        <i class="fas fa-save me-2"></i> تسجيل الطالب
+                                    </button>
+                                    <a href="/student_management" class="btn btn-info btn-lg py-3">
+                                        <i class="fas fa-users me-2"></i> الانتقال لإدارة الطلاب
+                                    </a>
+                                    <a href="{% if session.user_type == 'head' %}/head/dashboard{% else %}/professor/dashboard{% endif %}" class="btn btn-secondary btn-lg py-3">
+                                        <i class="fas fa-arrow-right me-2"></i> العودة للوحة التحكم
+                                    </a>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- إحصائيات سريعة -->
+                    <div class="row mt-4">
+                        <div class="col-md-4">
+                            <div class="card bg-primary text-white">
+                                <div class="card-body text-center">
+                                    <h4 id="totalStudents">0</h4>
+                                    <p class="mb-0">إجمالي الطلاب</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card bg-success text-white">
+                                <div class="card-body text-center">
+                                    <h4 id="todayAttendance">0</h4>
+                                    <p class="mb-0">حضور اليوم</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card bg-info text-white">
+                                <div class="card-body text-center">
+                                    <h4 id="attendanceRate">0%</h4>
+                                    <p class="mb-0">نسبة الحضور</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // تفعيل التنقل في الشريط الجانبي
+    document.querySelectorAll('.sidebar .nav-link').forEach(link => {
+        if (link.href === window.location.href) {
+            link.classList.add('active');
+        }
+        
+        link.addEventListener('click', function() {
+            document.querySelectorAll('.sidebar .nav-link').forEach(l => {
+                l.classList.remove('active');
+            });
+            this.classList.add('active');
+        });
+    });
+
+    // معالجة نموذج التسجيل
+    document.getElementById('studentRegistrationForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        const formData = new FormData(this);
+        
+        try {
+            const response = await fetch('/api/register_student', {
+                method: 'POST',
+                body: formData
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                alert(`✅ ${result.message}\nرقم الطالب: ${result.student_id}`);
+                this.reset();
+                loadStatistics(); // تحديث الإحصائيات
+            } else {
+                alert(`❌ ${result.message}`);
+            }
+        } catch (error) {
+            alert('❌ حدث خطأ في الاتصال بالخادم');
+        }
+    });
+
+    // إضافة تأثيرات للإدخالات
+    document.querySelectorAll('.form-control, .form-select').forEach(input => {
+        input.addEventListener('focus', function() {
+            this.parentElement.classList.add('border-primary');
+        });
+        
+        input.addEventListener('blur', function() {
+            this.parentElement.classList.remove('border-primary');
+        });
+    });
+
+    // تحميل الإحصائيات
+    async function loadStatistics() {
+        try {
+            const response = await fetch('/api/statistics');
+            const result = await response.json();
+            
+            if (result) {
+                document.getElementById('totalStudents').textContent = result.total_students;
+                document.getElementById('todayAttendance').textContent = result.today_attendance;
+                document.getElementById('attendanceRate').textContent = result.attendance_rate + '%';
+            }
+        } catch (error) {
+            console.error('Error loading statistics:', error);
+        }
+    }
+
+    // تحميل الإحصائيات عند فتح الصفحة
+    document.addEventListener('DOMContentLoaded', function() {
+        loadStatistics();
+        
+        // تعيين تاريخ اليوم كحد أقصى لتاريخ الميلاد
+        const today = new Date().toISOString().split('T')[0];
+        document.querySelector('input[name="birth_date"]').setAttribute('max', today);
+    });
+
+    // تحسين تجربة المستخدم
+    document.querySelectorAll('input, select').forEach(element => {
+        element.addEventListener('invalid', function() {
+            this.classList.add('is-invalid');
+        });
+        
+        element.addEventListener('input', function() {
+            this.classList.remove('is-invalid');
+        });
+    });
+</script>
+
+<style>
+.input-group-text {
+    border-radius: 10px 0 0 10px;
+}
+
+.form-control, .form-select {
+    border-radius: 0 10px 10px 0;
+}
+
+.form-control:focus, .form-select:focus {
+    border-color: #007bff;
+    box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+}
+
+.border-primary {
+    border: 2px solid #007bff !important;
+}
+
+.is-invalid {
+    border-color: #dc3545 !important;
+}
+
+.card {
+    transition: transform 0.2s;
+}
+
+.card:hover {
+    transform: translateY(-2px);
+}
+
+.btn {
+    transition: all 0.3s;
+}
+
+.btn:hover {
+    transform: translateY(-1px);
+}
+</style>
+{% endblock %}

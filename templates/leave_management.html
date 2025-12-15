@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إدارة الإجازات - نظام الحضور</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .leave-status-badge {
+            font-size: 0.8rem;
+            padding: 0.35rem 0.75rem;
+        }
+        
+        .table th {
+            border-bottom: 2px solid #dee2e6;
+            font-weight: 600;
+        }
+        
+        .btn-loading {
+            position: relative;
+            color: transparent;
+        }
+        
+        .btn-loading:after {
+            content: '';
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            margin: auto;
+            border: 2px solid transparent;
+            border-top-color: #ffffff;
+            border-radius: 50%;
+            animation: button-loading-spinner 1s ease infinite;
+        }
+        
+        @keyframes button-loading-spinner {
+            from { transform: rotate(0turn); }
+            to { transform: rotate(1turn); }
+        }
+        
+        .attachment-preview {
+            max-width: 100px;
+            max-height: 100px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 2px;
+        }
+        
+        @media (max-width: 768px) {
+            .table-responsive {
+                font-size: 0.8rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- شريط التنقل -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand" href="#">
+                <i class="fas fa-calendar-plus me-2"></i>
+                إدارة الإجازات
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link text-white" href="/head/dashboard">
+                    <i class="fas fa-arrow-right me-1"></i>العودة للوحة التحكم
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <!-- بطاقة الإحصائيات -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="card text-white bg-primary">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <h5>طلبات معلقة</h5>
+                                <h2 id="pendingLeavesCount">0</h2>
+                            </div>
+                            <div class="align-self-center">
+                                <i class="fas fa-clock fa-2x"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-white bg-success">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <h5>طلبات معتمدة</h5>
+                                <h2 id="approvedLeavesCount">0</h2>
+                            </div>
+                            <div class="align-self-center">
+                                <i class="fas fa-check fa-2x"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-white bg-danger">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <h5>طلبات مرفوضة</h5>
+                                <h2 id="rejectedLeavesCount">0</h2>
+                            </div>
+                            <div class="align-self-center">
+                                <i class="fas fa-times fa-2x"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-white bg-info">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <h5>إجمالي الطلبات</h5>
+                                <h2 id="totalLeavesCount">0</h2>
+                            </div>
+                            <div class="align-self-center">
+                                <i class="fas fa-list fa-2x"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- فلترة البحث -->
+        <div class="card mb-4">
+            <div class="card-header bg-light">
+                <h5 class="mb-0">
+                    <i class="fas fa-filter me-2"></i>تصفية الطلبات
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <label class="form-label">الحالة</label>
+                        <select class="form-select" id="filterStatus">
+                            <option value="">جميع الحالات</option>
+                            <option value="معلقة">معلقة</option>
+                            <option value="معتمدة">معتمدة</option>
+                            <option value="مرفوضة">مرفوضة</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">من تاريخ</label>
+                        <input type="date" class="form-control" id="filterFromDate">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">إلى تاريخ</label>
+                        <input type="date" class="form-control" id="filterToDate">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">&nbsp;</label>
+                        <div class="d-grid gap-2">
+                            <button class="btn btn-primary" onclick="filterLeaves()">
+                                <i class="fas fa-filter me-2"></i>تصفية
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- جدول طلبات الإجازة -->
+        <div class="card">
+            <div class="card-header bg-secondary text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-list me-2"></i>طلبات الإجازة
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>#</th>
+                                <th>الطالب</th>
+                                <th>المادة</th>
+                                <th>تاريخ الإجازة</th>
+                                <th>السبب</th>
+                                <th>الحالة</th>
+                                <th>تاريخ الطلب</th>
+                                <th>الإجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="leavesTableBody">
+                            <tr>
+                                <td colspan="8" class="text-center text-muted">
+                                    <div class="spinner-border spinner-border-sm me-2"></div>
+                                    جاري تحميل البيانات...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- رسالة عدم وجود بيانات -->
+                <div id="noLeavesMessage" class="alert alert-info text-center d-none">
+                    <i class="fas fa-info-circle me-2"></i>لا توجد طلبات إجازة لعرضها
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal عرض تفاصيل الإجازة -->
+    <div class="modal fade" id="viewLeaveModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title">تفاصيل طلب الإجازة</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="leaveDetailsContent">
+                    <!-- سيتم ملؤها بالبيانات -->
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إغلاق</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal الموافقة/الرفض -->
+    <div class="modal fade" id="actionModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-warning text-dark">
+                    <h5 class="modal-title" id="actionModalTitle">معالجة طلب الإجازة</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="actionForm">
+                        <input type="hidden" id="actionLeaveId">
+                        <div class="mb-3">
+                            <label class="form-label">ملاحظات (اختياري)</label>
+                            <textarea class="form-control" id="actionNotes" rows="3" 
+                                      placeholder="أضف ملاحظاتك هنا..."></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="button" class="btn btn-success" onclick="approveLeave()" id="approveBtn">
+                        <i class="fas fa-check me-2"></i>موافقة
+                    </button>
+                    <button type="button" class="btn btn-danger" onclick="rejectLeave()" id="rejectBtn">
+                        <i class="fas fa-times me-2"></i>رفض
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // تحميل البيانات عند فتح الصفحة
+        document.addEventListener('DOMContentLoaded', function() {
+            loadLeavesStatistics();
+            loadLeaves();
+            setDefaultDates();
+        });
+
+        // تعيين التواريخ الافتراضية
+        function setDefaultDates() {
+            const today = new Date().toISOString().split('T')[0];
+            const lastMonth = new Date();
+            lastMonth.setMonth(lastMonth.getMonth() - 1);
+            const lastMonthStr = lastMonth.toISOString().split('T')[0];
+            
+            document.getElementById('filterFromDate').value = lastMonthStr;
+            document.getElementById('filterToDate').value = today;
+        }
+
+        // تحميل إحصائيات الإجازات
+        function loadLeavesStatistics() {
+            fetch('/api/leaves/statistics')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        document.getElementById('pendingLeavesCount').textContent = data.pending || 0;
+                        document.getElementById('approvedLeavesCount').textContent = data.approved || 0;
+                        document.getElementById('rejectedLeavesCount').textContent = data.rejected || 0;
+                        document.getElementById('totalLeavesCount').textContent = data.total || 0;
+                    }
+                })
+                .catch(error => {
+                    console.error('Error loading statistics:', error);
+                });
+        }
+
+        // تحميل طلبات الإجازة
+        function loadLeaves(filters = {}) {
+            showLoading('leavesTableBody');
+            
+            let url = '/api/leaves';
+            const queryParams = new URLSearchParams(filters).toString();
+            if (queryParams) {
+                url += '?' + queryParams;
+            }
+            
+            fetch(url)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        displayLeavesTable(data.leaves);
+                    } else {
+                        showError('leavesTableBody', 'حدث خطأ في تحميل طلبات الإجازة');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    showError('leavesTableBody', 'حدث خطأ في الاتصال بالخادم');
+                });
+        }
+
+        // عرض طلبات الإجازة في الجدول
+        function displayLeavesTable(leaves) {
+            const tableBody = document.getElementById('leavesTableBody');
+            const noLeavesMessage = document.getElementById('noLeavesMessage');
+            
+            if (leaves.length === 0) {
+                tableBody.innerHTML = '';
+                noLeavesMessage.classList.remove('d-none');
+                return;
+            }
+            
+            noLeavesMessage.classList.add('d-none');
+            
+            let html = '';
+            leaves.forEach((leave, index) => {
+                const statusBadge = getStatusBadge(leave.status);
+                const actions = getLeaveActions(leave.status, leave.leave_id);
+                
+                html += `
+                    <tr>
+                        <td>${index + 1}</td>
+                        <td>${leave.student_name}</td>
+                        <td>${leave.course_name}</td>
+                        <td>${formatDate(leave.leave_date)}</td>
+                        <td class="text-truncate" style="max-width: 200px;" title="${leave.reason}">
+                            ${leave.reason}
+                        </td>
+                        <td>${statusBadge}</td>
+                        <td>${formatDateTime(leave.request_date)}</td>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                ${actions}
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            });
+            
+            tableBody.innerHTML = html;
+        }
+
+        // تصفية طلبات الإجازة
+        function filterLeaves() {
+            const filters = {
+                status: document.getElementById('filterStatus').value,
+                from_date: document.getElementById('filterFromDate').value,
+                to_date: document.getElementById('filterToDate').value
+            };
+            
+            // إزالة الفلاتر الفارغة
+            Object.keys(filters).forEach(key => {
+                if (!filters[key]) delete filters[key];
+            });
+            
+            loadLeaves(filters);
+        }
+
+        // عرض تفاصيل الإجازة
+        function viewLeaveDetails(leaveId) {
+            fetch(`/api/leaves/${leaveId}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        displayLeaveDetails(data.leave);
+                    } else {
+                        showAlert('حدث خطأ في تحميل التفاصيل', 'danger');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    showAlert('حدث خطأ في الاتصال بالخادم', 'danger');
+                });
+        }
+
+        // عرض تفاصيل الإجازة في المودال
+        function displayLeaveDetails(leave) {
+            const content = document.getElementById('leaveDetailsContent');
+            
+            let html = `
+                <div class="row">
+                    <div class="col-md-6">
+                        <strong>الطالب:</strong> ${leave.student_name}
+                    </div>
+                    <div class="col-md-6">
+                        <strong>رقم القيد:</strong> ${leave.student_id}
+                    </div>
+                </div>
+                <div class="row mt-2">
+                    <div class="col-md-6">
+                        <strong>المادة:</strong> ${leave.course_name}
+                    </div>
+                    <div class="col-md-6">
+                        <strong>التاريخ:</strong> ${formatDate(leave.leave_date)}
+                    </div>
+                </div>
+                <div class="row mt-2">
+                    <div class="col-12">
+                        <strong>السبب:</strong>
+                        <p class="border p-2 rounded bg-light">${leave.reason}</p>
+                    </div>
+                </div>
+                <div class="row mt-2">
+                    <div class="col-md-6">
+                        <strong>الحالة:</strong> ${getStatusBadge(leave.status)}
+                    </div>
+                    <div class="col-md-6">
+                        <strong>تاريخ الطلب:</strong> ${formatDateTime(leave.request_date)}
+                    </div>
+                </div>
+            `;
+            
+            if (leave.attachment_path) {
+                html += `
+                    <div class="row mt-2">
+                        <div class="col-12">
+                            <strong>المستند المرفق:</strong>
+                            <div class="mt-1">
+                                <a href="${leave.attachment_path}" target="_blank" class="btn btn-sm btn-outline-primary">
+                                    <i class="fas fa-download me-1"></i>تحميل المستند
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            if (leave.approved_date) {
+                html += `
+                    <div class="row mt-2">
+                        <div class="col-md-6">
+                            <strong>تاريخ المراجعة:</strong> ${formatDateTime(leave.approved_date)}
+                        </div>
+                        <div class="col-md-6">
+                            <strong>تمت المراجعة بواسطة:</strong> ${leave.professor_name || 'غير معروف'}
+                        </div>
+                    </div>
+                `;
+            }
+            
+            if (leave.notes) {
+                html += `
+                    <div class="row mt-2">
+                        <div class="col-12">
+                            <strong>ملاحظات:</strong>
+                            <p class="border p-2 rounded bg-light">${leave.notes}</p>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            content.innerHTML = html;
+            
+            // عرض المودال
+            const modal = new bootstrap.Modal(document.getElementById('viewLeaveModal'));
+            modal.show();
+        }
+
+        // فتح مودال الموافقة/الرفض
+        function openActionModal(leaveId, action) {
+            document.getElementById('actionLeaveId').value = leaveId;
+            document.getElementById('actionNotes').value = '';
+            
+            const modal = new bootstrap.Modal(document.getElementById('actionModal'));
+            modal.show();
+        }
+
+        // الموافقة على طلب الإجازة
+        function approveLeave() {
+            const leaveId = document.getElementById('actionLeaveId').value;
+            const notes = document.getElementById('actionNotes').value;
+            
+            processLeaveAction(leaveId, 'approved', notes);
+        }
+
+        // رفض طلب الإجازة
+        function rejectLeave() {
+            const leaveId = document.getElementById('actionLeaveId').value;
+            const notes = document.getElementById('actionNotes').value;
+            
+            processLeaveAction(leaveId, 'rejected', notes);
+        }
+
+        // معالجة إجراء الإجازة
+        function processLeaveAction(leaveId, action, notes) {
+            const btn = action === 'approved' ? document.getElementById('approveBtn') : document.getElementById('rejectBtn');
+            const originalText = btn.innerHTML;
+            
+            // تعطيل الزر أثناء المعالجة
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>جاري المعالجة...';
+            
+            fetch(`/api/leaves/${leaveId}/${action}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ notes: notes })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // إغلاق المودال وإعادة التحميل
+                    bootstrap.Modal.getInstance(document.getElementById('actionModal')).hide();
+                    loadLeavesStatistics();
+                    loadLeaves();
+                    showAlert(`تم ${action === 'approved' ? 'اعتماد' : 'رفض'} طلب الإجازة بنجاح`, 'success');
+                } else {
+                    showAlert('حدث خطأ في معالجة الطلب: ' + data.message, 'danger');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showAlert('حدث خطأ في الاتصال بالخادم', 'danger');
+            })
+            .finally(() => {
+                // إعادة تمكين الزر
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+            });
+        }
+
+        // =============================================
+        // دوال مساعدة
+        // =============================================
+
+        // الحصول على badge الحالة
+        function getStatusBadge(status) {
+            const statusMap = {
+                'معلقة': { class: 'bg-warning text-dark', text: 'معلقة', icon: 'clock' },
+                'معتمدة': { class: 'bg-success', text: 'معتمدة', icon: 'check' },
+                'مرفوضة': { class: 'bg-danger', text: 'مرفوضة', icon: 'times' }
+            };
+            
+            const statusInfo = statusMap[status] || { class: 'bg-secondary', text: status, icon: 'question' };
+            return `<span class="badge ${statusInfo.class} leave-status-badge">
+                <i class="fas fa-${statusInfo.icon} me-1"></i>${statusInfo.text}
+            </span>`;
+        }
+
+        // الحصول على الإجراءات المتاحة
+        function getLeaveActions(status, leaveId) {
+            let actions = `
+                <button class="btn btn-sm btn-info" onclick="viewLeaveDetails(${leaveId})" title="عرض التفاصيل">
+                    <i class="fas fa-eye"></i>
+                </button>
+            `;
+            
+            if (status === 'معلقة') {
+                actions += `
+                    <button class="btn btn-sm btn-success" onclick="openActionModal(${leaveId}, 'approve')" title="موافقة">
+                        <i class="fas fa-check"></i>
+                    </button>
+                    <button class="btn btn-sm btn-danger" onclick="openActionModal(${leaveId}, 'reject')" title="رفض">
+                        <i class="fas fa-times"></i>
+                    </button>
+                `;
+            }
+            
+            return actions;
+        }
+
+        // تنسيق التاريخ
+        function formatDate(dateString) {
+            if (!dateString) return '-';
+            const date = new Date(dateString);
+            return date.toLocaleDateString('ar-EG');
+        }
+
+        // تنسيق التاريخ والوقت
+        function formatDateTime(dateTimeString) {
+            if (!dateTimeString) return '-';
+            const date = new Date(dateTimeString);
+            return date.toLocaleString('ar-EG');
+        }
+
+        // عرض تحميل
+        function showLoading(elementId) {
+            document.getElementById(elementId).innerHTML = `
+                <tr>
+                    <td colspan="8" class="text-center">
+                        <div class="spinner-border spinner-border-sm me-2"></div>
+                        جاري تحميل البيانات...
+                    </td>
+                </tr>
+            `;
+        }
+
+        // عرض خطأ
+        function showError(elementId, message) {
+            document.getElementById(elementId).innerHTML = `
+                <tr>
+                    <td colspan="8" class="text-center text-danger">
+                        <i class="fas fa-exclamation-triangle me-2"></i>${message}
+                    </td>
+                </tr>
+            `;
+        }
+
+        // عرض رسالة تنبيه
+        function showAlert(message, type = 'info') {
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
+            alertDiv.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+            alertDiv.innerHTML = `
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+            
+            document.body.appendChild(alertDiv);
+            
+            // إزالة الرسالة تلقائياً بعد 5 ثواني
+            setTimeout(() => {
+                if (alertDiv.parentElement) {
+                    alertDiv.remove();
+                }
+            }, 5000);
+        }
+    </script>
+</body>
+</html>

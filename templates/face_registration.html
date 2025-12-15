@@ -1,0 +1,629 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <!-- الشريط الجانبي -->
+        <div class="col-md-3 sidebar min-vh-100 p-0">
+                <div class="p-4 text-center border-bottom border-secondary">
+                    <div class="bg-gradient-primary rounded-circle d-inline-flex align-items-center justify-content-center mb-3" 
+                         style="width: 70px; height: 70px;">
+                        <i class="fas fa-users text-white fa-2x"></i>
+                    </div>
+                    <h5 class="text-white mb-1">إدارة الطلاب</h5>
+                    <p class="text-light mb-0 small" id="userNameDisplay">رئيس القسم</p>
+                </div>
+                
+                <div class="p-3">
+                    <ul class="nav nav-pills flex-column">
+                        <li class="nav-item">
+                            <a class="nav-link" href="/registration/dashboard">
+                                <i class="fas fa-tachometer-alt me-2"></i> لوحة التحكم
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/register_student">
+                                <i class="fas fa-user-plus me-2"></i> تسجيل طالب
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link active" href="/student_management">
+                                <i class="fas fa-users me-2"></i> إدارة الطلاب
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/settings">
+                                <i class="fas fa-cogs me-2"></i> الإعدادات
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/logout">
+                                <i class="fas fa-sign-out-alt me-2"></i> تسجيل الخروج
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-gradient-primary text-white">
+                    <h4 class="mb-0">
+                        <i class="fas fa-user-plus me-2"></i>تسجيل وجوه الطلاب - النظام المتقدم
+                    </h4>
+                    <small class="opacity-75">نظام التعرف الحقيقي على الوجوه باستخدام الذكاء الاصطناعي</small>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <!-- كاميرا التسجيل -->
+                            <div class="camera-container mb-4">
+                                <video id="video" width="100%" height="400" autoplay muted class="rounded border"></video>
+                                <canvas id="canvas" style="display:none;"></canvas>
+                                
+                                <div class="camera-controls mt-3 text-center">
+                                    <button id="startCamera" class="btn btn-success btn-lg">
+                                        <i class="fas fa-play me-2"></i> تشغيل الكاميرا
+                                    </button>
+                                    <button id="captureBtn" class="btn btn-primary btn-lg" disabled>
+                                        <i class="fas fa-camera me-2"></i> التقاط صورة
+                                    </button>
+                                    <button id="stopCamera" class="btn btn-danger btn-lg" disabled>
+                                        <i class="fas fa-stop me-2"></i> إيقاف الكاميرا
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- حالة النظام -->
+                            <div class="system-status alert alert-info">
+                                <h6><i class="fas fa-info-circle me-2"></i>حالة النظام:</h6>
+                                <div id="systemStatus">
+                                    <span class="badge bg-warning">جاري التهيئة...</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <!-- نموذج التسجيل -->
+                            <form id="registrationForm">
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">اختر الطالب</label>
+                                    <select class="form-select" id="studentSelect" required>
+                                        <option value="">اختر الطالب...</option>
+                                        {% for student in students %}
+                                        <option value="{{ student.student_id }}" 
+                                                data-has-face="{{ 'true' if student.face_embedding else 'false' }}">
+                                            {{ student.name }} - {{ student.student_id }}
+                                            {% if student.face_embedding %}
+                                            <span class="badge bg-success float-end">مسجل</span>
+                                            {% else %}
+                                            <span class="badge bg-warning float-end">غير مسجل</span>
+                                            {% endif %}
+                                        </option>
+                                        {% endfor %}
+                                    </select>
+                                    <div class="form-text">الطلاب المسجلين لديهم علامة ✓ خضراء</div>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">الصورة الملتقطة</label>
+                                    <div id="capturedImage" class="text-center border rounded p-3 bg-light">
+                                        <i class="fas fa-camera fa-3x text-muted mb-3"></i>
+                                        <p class="text-muted">لم يتم التقاط صورة بعد</p>
+                                        <small class="text-muted">سيتم عرض الصورة الملتقطة هنا</small>
+                                    </div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">جودة الصورة</label>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="highQuality" checked>
+                                        <label class="form-check-label" for="highQuality">
+                                            جودة عالية (أفضل للتعرف)
+                                        </label>
+                                    </div>
+                                </div>
+                                
+                                <button type="submit" class="btn btn-success w-100 btn-lg" id="registerBtn" disabled>
+                                    <i class="fas fa-save me-2"></i> تسجيل الوجه في النظام
+                                </button>
+                            </form>
+
+                            <!-- نتائج التسجيل -->
+                            <div id="registrationResult" class="mt-3" style="display:none;">
+                                <!-- سيتم عرض النتائج هنا -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <!-- إحصائيات النظام -->
+            <div class="card mb-4">
+                <div class="card-header bg-gradient-info text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-bar me-2"></i>إحصائيات النظام
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-6 mb-3">
+                            <div class="bg-primary rounded-3 p-3">
+                                <i class="fas fa-users fa-2x text-white mb-2"></i>
+                                <h4 class="text-white mb-0" id="totalStudents">0</h4>
+                                <small class="text-white">إجمالي الطلاب</small>
+                            </div>
+                        </div>
+                        <div class="col-6 mb-3">
+                            <div class="bg-success rounded-3 p-3">
+                                <i class="fas fa-check-circle fa-2x text-white mb-2"></i>
+                                <h4 class="text-white mb-0" id="registeredFaces">0</h4>
+                                <small class="text-white">وجوه مسجلة</small>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <div class="bg-warning rounded-3 p-3">
+                                <i class="fas fa-percentage fa-2x text-white mb-2"></i>
+                                <h4 class="text-white mb-0" id="registrationRate">0%</h4>
+                                <small class="text-white">نسبة التسجيل</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- إرشادات التسجيل -->
+            <div class="card mb-4">
+                <div class="card-header bg-gradient-warning text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-graduation-cap me-2"></i>إرشادات التسجيل
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="list-group list-group-flush">
+                        <div class="list-group-item d-flex align-items-start">
+                            <i class="fas fa-lightbulb text-success me-2 mt-1"></i>
+                            <div>
+                                <strong>إضاءة جيدة</strong>
+                                <small class="d-block text-muted">تأكد من إضاءة كافية على الوجه</small>
+                            </div>
+                        </div>
+                        <div class="list-group-item d-flex align-items-start">
+                            <i class="fas fa-user text-primary me-2 mt-1"></i>
+                            <div>
+                                <strong>وجه واضح</strong>
+                                <small class="d-block text-muted">اجعل الوجه في منتصف الكاميرا</small>
+                            </div>
+                        </div>
+                        <div class="list-group-item d-flex align-items-start">
+                            <i class="fas fa-ban text-danger me-2 mt-1"></i>
+                            <div>
+                                <strong>لا لنظارات الشمس</strong>
+                                <small class="d-block text-muted">إزالة النظارات الشمسية</small>
+                            </div>
+                        </div>
+                        <div class="list-group-item d-flex align-items-start">
+                            <i class="fas fa-smile text-info me-2 mt-1"></i>
+                            <div>
+                                <strong>تعبير طبيعي</strong>
+                                <small class="d-block text-muted">حافظ على تعبير وجه طبيعي</small>
+                            </div>
+                        </div>
+                        <div class="list-group-item d-flex align-items-start">
+                            <i class="fas fa-ruler text-secondary me-2 mt-1"></i>
+                            <div>
+                                <strong>مسافة مناسبة</strong>
+                                <small class="d-block text-muted">مسافة 50-100 سم من الكاميرا</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- الطلاب المسجلين -->
+            <div class="card">
+                <div class="card-header bg-gradient-success text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-list me-2"></i>الطلاب المسجلين حديثاً
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div id="registeredStudents" style="max-height: 300px; overflow-y: auto;">
+                        <div class="text-center text-muted">
+                            <i class="fas fa-users fa-2x mb-2"></i>
+                            <p>لا توجد سجلات حديثة</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal للنتائج -->
+<div class="modal fade" id="resultModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header" id="resultModalHeader">
+                <h5 class="modal-title">نتيجة التسجيل</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center" id="resultModalBody">
+                <!-- سيتم تعبئة المحتوى ديناميكياً -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إغلاق</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .camera-container {
+        position: relative;
+        background: #000;
+        border-radius: 10px;
+        overflow: hidden;
+    }
+    
+    .camera-controls .btn {
+        margin: 0 5px;
+    }
+    
+    .system-status {
+        border-radius: 10px;
+    }
+    
+    #capturedImage {
+        min-height: 200px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+    }
+    
+    .list-group-item {
+        border: none;
+        padding: 12px 0;
+    }
+</style>
+
+<script>
+    // عناصر DOM
+    let video = document.getElementById('video');
+    let canvas = document.getElementById('canvas');
+    let startBtn = document.getElementById('startCamera');
+    let captureBtn = document.getElementById('captureBtn');
+    let stopBtn = document.getElementById('stopCamera');
+    let registerBtn = document.getElementById('registerBtn');
+    let studentSelect = document.getElementById('studentSelect');
+    let stream = null;
+    let capturedImageData = null;
+
+    // تهيئة الصفحة
+    document.addEventListener('DOMContentLoaded', function() {
+        updateSystemStats();
+        loadRecentRegistrations();
+        
+        // تحديث الإحصائيات كل 10 ثواني
+        setInterval(updateSystemStats, 10000);
+    });
+
+    // تحديث إحصائيات النظام
+    function updateSystemStats() {
+        fetch('/api/students')
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    const totalStudents = data.total;
+                    const registeredStudents = data.students.filter(s => s.has_face).length;
+                    const registrationRate = totalStudents > 0 ? Math.round((registeredStudents / totalStudents) * 100) : 0;
+                    
+                    document.getElementById('totalStudents').textContent = totalStudents;
+                    document.getElementById('registeredFaces').textContent = registeredStudents;
+                    document.getElementById('registrationRate').textContent = registrationRate + '%';
+                    
+                    // تحديث حالة النظام
+                    const systemStatus = document.getElementById('systemStatus');
+                    if (registeredStudents > 0) {
+                        systemStatus.innerHTML = `<span class="badge bg-success">النظام جاهز - ${registeredStudents} وجه مسجل</span>`;
+                    } else {
+                        systemStatus.innerHTML = `<span class="badge bg-warning">لا توجد وجوه مسجلة بعد</span>`;
+                    }
+                }
+            })
+            .catch(error => {
+                console.error('Error fetching stats:', error);
+            });
+    }
+
+    // تحميل التسجيلات الحديثة
+    function loadRecentRegistrations() {
+        fetch('/api/students/with_faces')
+            .then(response => response.json())
+            .then(data => {
+                const container = document.getElementById('registeredStudents');
+                
+                if (data.success && data.students.length > 0) {
+                    container.innerHTML = '';
+                    
+                    // عرض آخر 5 تسجيلات
+                    data.students.slice(0, 5).forEach(student => {
+                        const studentElement = document.createElement('div');
+                        studentElement.className = 'd-flex align-items-center mb-3 p-2 border rounded';
+                        studentElement.innerHTML = `
+                            <img src="${student.photo || '/static/images/default-student.png'}" 
+                                 class="rounded-circle me-3" width="45" height="45" 
+                                 style="object-fit: cover;"
+                                 onerror="this.src='data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDUiIGhlaWdodD0iNDUiIHZpZXdCb3g9IjAgMCA0NSA0NSIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGNpcmNsZSBjeD0iMjIuNSIgY3k9IjIyLjUiIHI9IjIyLjUiIGZpbGw9IiM2Yzc1N2QiLz4KPHN2ZyB4PSI3LjUiIHk9IjcuNSIgd2lkdGg9IjMwIiBoZWlnaHQ9IjMwIiBmaWxsPSJ3aGl0ZSIgdmlld0JveD0iMCAwIDI0IDI0Ij48cGF0aCBkPSJNMTIgMkM2LjQ4IDIgMiA2LjQ4IDIgMTJzNC40OCAxMCAxMCAxMCAxMC00LjQ4IDEwLTEwUzE3LjUyIDIgMTIgMnptMCAzYzMuMzEgMCA2IDIuNjkgNiA2cy0yLjY5IDYtNiA2LTYtMi42OS02LTYgMi42OS02IDYtNnptMCAxN2MtMi42NyAwLTggMS4zNC04IDRoMTZjMC0yLjY2LTUuMzMtNC04LTR6Ii8+PC9zdmc+Cjwvc3ZnPgo='">
+                            <div class="flex-grow-1">
+                                <h6 class="mb-0">${student.name}</h6>
+                                <small class="text-muted">ID: ${student.student_id}</small>
+                            </div>
+                            <i class="fas fa-check-circle text-success"></i>
+                        `;
+                        container.appendChild(studentElement);
+                    });
+                } else {
+                    container.innerHTML = `
+                        <div class="text-center text-muted">
+                            <i class="fas fa-users fa-2x mb-2"></i>
+                            <p>لا توجد سجلات مسجلة</p>
+                        </div>
+                    `;
+                }
+            })
+            .catch(error => {
+                console.error('Error loading recent registrations:', error);
+            });
+    }
+
+    // تشغيل الكاميرا
+    startBtn.addEventListener('click', async function() {
+        try {
+            const constraints = {
+                video: {
+                    width: { ideal: 1280 },
+                    height: { ideal: 720 },
+                    facingMode: 'user'
+                }
+            };
+            
+            stream = await navigator.mediaDevices.getUserMedia(constraints);
+            video.srcObject = stream;
+            
+            startBtn.disabled = true;
+            captureBtn.disabled = false;
+            stopBtn.disabled = false;
+            
+            showNotification('تم تشغيل الكاميرا بنجاح', 'success');
+            
+        } catch (err) {
+            console.error('Error accessing camera:', err);
+            showNotification('خطأ في الوصول إلى الكاميرا. يرجى التحقق من الصلاحيات.', 'error');
+        }
+    });
+
+    // إيقاف الكاميرا
+    stopBtn.addEventListener('click', function() {
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+            video.srcObject = null;
+            
+            startBtn.disabled = false;
+            captureBtn.disabled = true;
+            stopBtn.disabled = true;
+            
+            showNotification('تم إيقاف الكاميرا', 'info');
+        }
+    });
+
+    // التقاط صورة
+    captureBtn.addEventListener('click', function() {
+        if (!stream) {
+            showNotification('يجب تشغيل الكاميرا أولاً', 'warning');
+            return;
+        }
+
+        const context = canvas.getContext('2d');
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        
+        // جودة الصورة
+        const quality = document.getElementById('highQuality').checked ? 0.9 : 0.7;
+        capturedImageData = canvas.toDataURL('image/jpeg', quality);
+        
+        // عرض الصورة الملتقطة
+        document.getElementById('capturedImage').innerHTML = `
+            <img src="${capturedImageData}" class="img-fluid rounded mb-2" style="max-height: 150px;">
+            <p class="text-success mb-1">
+                <i class="fas fa-check-circle me-1"></i>تم التقاط الصورة بنجاح
+            </p>
+            <small class="text-muted">جودة: ${quality === 0.9 ? 'عالية' : 'قياسية'}</small>
+        `;
+        
+        // تفعيل زر التسجيل إذا كان هناك طالب محدد
+        if (studentSelect.value) {
+            registerBtn.disabled = false;
+        }
+        
+        showNotification('تم التقاط الصورة بنجاح', 'success');
+    });
+
+    // تغيير اختيار الطالب
+    studentSelect.addEventListener('change', function() {
+        const selectedOption = this.options[this.selectedIndex];
+        const hasFace = selectedOption.getAttribute('data-has-face') === 'true';
+        
+        // تفعيل زر التسجيل إذا كانت هناك صورة مأخوذة
+        if (capturedImageData) {
+            registerBtn.disabled = false;
+        }
+        
+        if (hasFace) {
+            showNotification('هذا الطالب لديه وجه مسجل مسبقاً', 'info');
+        }
+    });
+
+    // تسجيل الوجه
+    document.getElementById('registrationForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        const studentId = studentSelect.value;
+        
+        if (!studentId) {
+            showNotification('يرجى اختيار طالب', 'warning');
+            return;
+        }
+        
+        if (!capturedImageData) {
+            showNotification('يرجى التقاط صورة أولاً', 'warning');
+            return;
+        }
+
+        // تعطيل الزر أثناء المعالجة
+        registerBtn.disabled = true;
+        registerBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>جاري التسجيل...';
+
+        try {
+            // تحويل base64 إلى blob
+            const response = await fetch(capturedImageData);
+            const blob = await response.blob();
+            
+            const formData = new FormData();
+            formData.append('student_id', studentId);
+            formData.append('photo', blob, `face_${studentId}.jpg`);
+            
+            const registerResponse = await fetch('/api/face/register', {
+                method: 'POST',
+                body: formData
+            });
+            
+            const data = await registerResponse.json();
+            
+            if (data.success) {
+                showSuccessResult('تم تسجيل وجه الطالب بنجاح في قاعدة البيانات!', studentId);
+                
+                // تحديث الواجهة
+                updateSystemStats();
+                loadRecentRegistrations();
+                
+                // إعادة تعيين النموذج
+                resetForm();
+                
+            } else {
+                showErrorResult('فشل في التسجيل: ' + data.error);
+            }
+            
+        } catch (error) {
+            console.error('Error:', error);
+            showErrorResult('خطأ في الاتصال بالخادم');
+        } finally {
+            // إعادة تفعيل الزر
+            registerBtn.disabled = false;
+            registerBtn.innerHTML = '<i class="fas fa-save me-2"></i>تسجيل الوجه في النظام';
+        }
+    });
+
+    // عرض نتيجة النجاح
+    function showSuccessResult(message, studentId) {
+        const selectedOption = studentSelect.options[studentSelect.selectedIndex];
+        const studentName = selectedOption.text.split(' - ')[0];
+        
+        document.getElementById('resultModalHeader').className = 'modal-header bg-success text-white';
+        document.getElementById('resultModalBody').innerHTML = `
+            <div class="mb-4">
+                <i class="fas fa-check-circle fa-4x text-success mb-3"></i>
+                <h4 class="text-success">تم التسجيل بنجاح!</h4>
+            </div>
+            <div class="mb-3">
+                <p><strong>الطالب:</strong> ${studentName}</p>
+                <p><strong>رقم القيد:</strong> ${studentId}</p>
+                <p><strong>الحالة:</strong> <span class="badge bg-success">مسجل في النظام</span></p>
+            </div>
+            <div class="alert alert-info">
+                <i class="fas fa-info-circle me-2"></i>
+                يمكن الآن استخدام الكاميرا للتعرف على هذا الطالب تلقائياً
+            </div>
+        `;
+        
+        $('#resultModal').modal('show');
+        showNotification(message, 'success');
+    }
+
+    // عرض نتيجة الخطأ
+    function showErrorResult(message) {
+        document.getElementById('resultModalHeader').className = 'modal-header bg-danger text-white';
+        document.getElementById('resultModalBody').innerHTML = `
+            <div class="mb-4">
+                <i class="fas fa-times-circle fa-4x text-danger mb-3"></i>
+                <h4 class="text-danger">فشل في التسجيل!</h4>
+            </div>
+            <div class="alert alert-danger">
+                <i class="fas fa-exclamation-triangle me-2"></i>
+                ${message}
+            </div>
+            <div class="text-muted small">
+                <p>يرجى التحقق من:</p>
+                <ul class="text-start">
+                    <li>وضوح الصورة وجودتها</li>
+                    <li>وجود وجه واحد فقط في الصورة</li>
+                    <li>إضاءة كافية على الوجه</li>
+                    <li>اتصال稳定的 بالإنترنت</li>
+                </ul>
+            </div>
+        `;
+        
+        $('#resultModal').modal('show');
+        showNotification(message, 'error');
+    }
+
+    // إعادة تعيين النموذج
+    function resetForm() {
+        document.getElementById('capturedImage').innerHTML = `
+            <i class="fas fa-camera fa-3x text-muted mb-3"></i>
+            <p class="text-muted">لم يتم التقاط صورة بعد</p>
+            <small class="text-muted">سيتم عرض الصورة الملتقطة هنا</small>
+        `;
+        capturedImageData = null;
+        registerBtn.disabled = true;
+    }
+
+    // عرض الإشعارات
+    function showNotification(message, type) {
+        // إنشاء عنصر الإشعار
+        const alertDiv = document.createElement('div');
+        alertDiv.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
+        alertDiv.style.cssText = `
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            min-width: 300px;
+        `;
+        alertDiv.innerHTML = `
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        
+        // إضافة إلى الصفحة
+        document.body.appendChild(alertDiv);
+        
+        // إزالة تلقائية بعد 5 ثواني
+        setTimeout(() => {
+            if (alertDiv.parentNode) {
+                alertDiv.remove();
+            }
+        }, 5000);
+    }
+
+    // تنظيف الموارد عند مغادرة الصفحة
+    window.addEventListener('beforeunload', function() {
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+        }
+    });
+</script>
+{% endblock %}

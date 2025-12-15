@@ -1,0 +1,444 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-gradient-primary text-white">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h4 class="mb-0">
+                            <i class="fas fa-tasks me-2"></i> توزيع المواد على الأساتذة
+                        </h4>
+                        <div class="badge bg-light text-dark">
+                            <i class="fas fa-users-cog me-1"></i> التوزيع الأكاديمي
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <!-- فلترة التوزيع -->
+                    <div class="row mb-4">
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">الفصل الدراسي:</label>
+                            <select class="form-select" id="semester">
+                                <option value="1">الفصل الأول</option>
+                                <option value="2">الفصل الثاني</option>
+                                <option value="3">الفصل الصيفي</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">السنة الأكاديمية:</label>
+                            <input type="text" class="form-control" id="academicYear" value="2024-2025">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">&nbsp;</label>
+                            <button class="btn btn-info w-100" id="refreshBtn">
+                                <i class="fas fa-sync me-2"></i> تحديث البيانات
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <!-- جدول الأساتذة -->
+                        <div class="col-md-4">
+                            <div class="card">
+                                <div class="card-header bg-success text-white">
+                                    <h6 class="mb-0">
+                                        <i class="fas fa-chalkboard-teacher me-2"></i> الأساتذة المسجلين
+                                    </h6>
+                                </div>
+                                <div class="card-body">
+                                    <div class="table-responsive">
+                                        <table class="table table-sm table-hover">
+                                            <thead class="table-light">
+                                                <tr>
+                                                    <th>اسم الأستاذ</th>
+                                                    <th>التخصص</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="professorsTable">
+                                                {% for professor in professors %}
+                                                <tr>
+                                                    <td>{{ professor.name }}</td>
+                                                    <td>{{ professor.specialization or '-' }}</td>
+                                                </tr>
+                                                {% endfor %}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- جدول المواد -->
+                        <div class="col-md-4">
+                            <div class="card">
+                                <div class="card-header bg-warning text-white">
+                                    <h6 class="mb-0">
+                                        <i class="fas fa-book me-2"></i> المواد المسجلة
+                                    </h6>
+                                </div>
+                                <div class="card-body">
+                                    <div class="table-responsive">
+                                        <table class="table table-sm table-hover">
+                                            <thead class="table-light">
+                                                <tr>
+                                                    <th>اسم المادة</th>
+                                                    <th>النوع</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="coursesTable">
+                                                {% for course in courses %}
+                                                <tr>
+                                                    <td>{{ course.name }}</td>
+                                                    <td>{{ course.course_type }}</td>
+                                                </tr>
+                                                {% endfor %}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- تعيين المواد -->
+                        <div class="col-md-4">
+                            <div class="card">
+                                <div class="card-header bg-primary text-white">
+                                    <h6 class="mb-0">
+                                        <i class="fas fa-link me-2"></i> تعيين مادة لأستاذ
+                                    </h6>
+                                </div>
+                                <div class="card-body">
+                                    <form id="assignmentForm">
+                                        <div class="mb-3">
+                                            <label class="form-label">اختر المادة:</label>
+                                            <select class="form-select" id="courseSelect" required>
+                                                <option value="">اختر المادة</option>
+                                                {% for course in courses %}
+                                                <option value="{{ course.course_id }}">{{ course.name }}</option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label">اختر الأستاذ:</label>
+                                            <select class="form-select" id="professorSelect" required>
+                                                <option value="">اختر الأستاذ</option>
+                                                {% for professor in professors %}
+                                                <option value="{{ professor.professor_id }}">{{ professor.name }}</option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                        <button type="button" class="btn btn-success w-100" id="assignBtn">
+                                            <i class="fas fa-save me-2"></i> تعيين المادة
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- جدول المواد الموزعة -->
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <div class="card">
+                                <div class="card-header bg-info text-white">
+                                    <h6 class="mb-0">
+                                        <i class="fas fa-list-check me-2"></i> المواد الموزعة على الأساتذة
+                                    </h6>
+                                </div>
+                                <div class="card-body">
+                                    <div class="table-responsive">
+                                        <table class="table table-striped table-bordered table-hover">
+                                            <thead class="table-dark">
+                                                <tr>
+                                                    <th>اسم المادة</th>
+                                                    <th>نوع المادة</th>
+                                                    <th>اسم الأستاذ</th>
+                                                    <th>الفصل الدراسي</th>
+                                                    <th>السنة الأكاديمية</th>
+                                                    <th>تاريخ التعيين</th>
+                                                    <th>الإجراءات</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="assignmentsTable">
+                                                {% for assignment in assignments %}
+                                                <tr data-assignment-id="{{ assignment.assignment_id }}">
+                                                    <td>{{ assignment.course.name }}</td>
+                                                    <td>{{ assignment.course.course_type }}</td>
+                                                    <td>{{ assignment.professor.name }}</td>
+                                                    <td>{{ assignment.semester }}</td>
+                                                    <td>{{ assignment.academic_year }}</td>
+                                                    <td>{{ assignment.assigned_date.strftime('%Y-%m-%d') }}</td>
+                                                    <td>
+                                                        <button class="btn btn-danger btn-sm unassign-btn">
+                                                            <i class="fas fa-times me-1"></i> إلغاء
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                                {% else %}
+                                                <tr>
+                                                    <td colspan="7" class="text-center text-muted py-4">
+                                                        <i class="fas fa-inbox fa-2x mb-3"></i>
+                                                        <br>
+                                                        لا توجد توزيعات للعرض
+                                                    </td>
+                                                </tr>
+                                                {% endfor %}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- إحصائيات -->
+                    <div class="row mt-4">
+                        <div class="col-md-6">
+                            <div class="card">
+                                <div class="card-header bg-gradient-success text-white">
+                                    <h6 class="mb-0">ملخص التوزيع</h6>
+                                </div>
+                                <div class="card-body">
+                                    <div class="list-group list-group-flush" id="assignmentStats">
+                                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                                            <span>إجمالي المواد</span>
+                                            <span class="badge bg-primary rounded-pill" id="totalCourses">{{ courses|length }}</span>
+                                        </div>
+                                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                                            <span>المواد المعينة</span>
+                                            <span class="badge bg-success rounded-pill" id="assignedCourses">{{ assignments|length }}</span>
+                                        </div>
+                                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                                            <span>المواد غير المعينة</span>
+                                            <span class="badge bg-danger rounded-pill" id="unassignedCourses">{{ courses|length - assignments|length }}</span>
+                                        </div>
+                                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                                            <span>نسبة الإنجاز</span>
+                                            <span class="badge bg-info rounded-pill" id="completionRate">
+                                                {% if courses|length > 0 %}
+                                                    {{ ((assignments|length / courses|length) * 100)|round|int }}%
+                                                {% else %}
+                                                    0%
+                                                {% endif %}
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card">
+                                <div class="card-header bg-gradient-warning text-white">
+                                    <h6 class="mb-0">الإجراءات السريعة</h6>
+                                </div>
+                                <div class="card-body">
+                                    <div class="d-grid gap-2">
+                                        <a href="/add_course" class="btn btn-warning">
+                                            <i class="fas fa-plus me-2"></i> إضافة مادة جديدة
+                                        </a>
+                                        <a href="/add_professor" class="btn btn-success">
+                                            <i class="fas fa-user-plus me-2"></i> إضافة أستاذ جديد
+                                        </a>
+                                        <a href="/head/dashboard" class="btn btn-secondary">
+                                            <i class="fas fa-arrow-right me-2"></i> العودة للوحة التحكم
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- تضمين ملف JavaScript -->
+<script>
+// كود توزيع المواد - مضمن مباشرة في HTML
+let totalCoursesCount = 0;
+
+function initializePage() {
+    console.log('✅ بدء تهيئة صفحة توزيع المواد');
+    
+    // الحصول على عدد المواد
+    const totalCoursesElement = document.getElementById('totalCourses');
+    if (totalCoursesElement) {
+        totalCoursesCount = parseInt(totalCoursesElement.textContent) || 0;
+    }
+    
+    // إضافة event listeners
+    document.getElementById('refreshBtn').addEventListener('click', loadAssignments);
+    document.getElementById('assignBtn').addEventListener('click', assignCourse);
+    
+    // event listener لأزرار الإلغاء
+    document.addEventListener('click', function(event) {
+        if (event.target.classList.contains('unassign-btn')) {
+            const row = event.target.closest('tr');
+            const assignmentId = row.getAttribute('data-assignment-id');
+            unassignCourse(assignmentId);
+        }
+    });
+    
+    loadAssignments();
+}
+
+async function loadAssignments() {
+    try {
+        const semester = document.getElementById('semester').value;
+        const academicYear = document.getElementById('academicYear').value;
+        
+        const response = await fetch(`/api/course_assignments?semester=${semester}&academic_year=${academicYear}`);
+        const data = await response.json();
+        
+        if (data.success) {
+            displayAssignments(data.assignments);
+            updateStats(data.assignments);
+        } else {
+            alert('خطأ في تحميل البيانات: ' + data.error);
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        alert('حدث خطأ أثناء تحميل البيانات');
+    }
+}
+
+function displayAssignments(assignments) {
+    const tbody = document.getElementById('assignmentsTable');
+    tbody.innerHTML = '';
+
+    if (assignments.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4"><i class="fas fa-inbox fa-2x mb-3"></i><br>لا توجد توزيعات للعرض</td></tr>';
+        return;
+    }
+
+    assignments.forEach(assignment => {
+        const row = document.createElement('tr');
+        row.setAttribute('data-assignment-id', assignment.assignment_id);
+        row.innerHTML = `
+            <td>${assignment.course_name}</td>
+            <td>${assignment.course_type}</td>
+            <td>${assignment.professor_name}</td>
+            <td>${assignment.semester}</td>
+            <td>${assignment.academic_year}</td>
+            <td>${assignment.assigned_date}</td>
+            <td>
+                <button class="btn btn-danger btn-sm unassign-btn">
+                    <i class="fas fa-times me-1"></i> إلغاء
+                </button>
+            </td>
+        `;
+        tbody.appendChild(row);
+    });
+}
+
+async function assignCourse() {
+    try {
+        const courseId = document.getElementById('courseSelect').value;
+        const professorId = document.getElementById('professorSelect').value;
+        const semester = document.getElementById('semester').value;
+        const academicYear = document.getElementById('academicYear').value;
+
+        if (!courseId || !professorId) {
+            alert('يرجى اختيار المادة والأستاذ');
+            return;
+        }
+
+        const response = await fetch('/api/assign_course', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                course_id: parseInt(courseId),
+                professor_id: parseInt(professorId),
+                semester: semester,
+                academic_year: academicYear
+            })
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+            alert('✅ ' + data.message);
+            // إعادة تعيين النموذج
+            document.getElementById('courseSelect').value = '';
+            document.getElementById('professorSelect').value = '';
+            // إعادة تحميل التوزيعات
+            loadAssignments();
+        } else {
+            alert('❌ خطأ: ' + data.error);
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        alert('حدث خطأ أثناء تعيين المادة');
+    }
+}
+
+async function unassignCourse(assignmentId) {
+    if (!confirm('هل تريد إلغاء تعيين هذه المادة؟')) {
+        return;
+    }
+
+    try {
+        const response = await fetch('/api/unassign_course', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                assignment_id: parseInt(assignmentId)
+            })
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+            alert('✅ ' + data.message);
+            loadAssignments();
+        } else {
+            alert('❌ خطأ: ' + data.error);
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        alert('حدث خطأ أثناء إلغاء التعيين');
+    }
+}
+
+function updateStats(assignments) {
+    const assignedCount = assignments.length;
+    const unassignedCount = totalCoursesCount - assignedCount;
+    const completionRate = totalCoursesCount > 0 ? Math.round((assignedCount / totalCoursesCount) * 100) : 0;
+
+    document.getElementById('totalCourses').textContent = totalCoursesCount;
+    document.getElementById('assignedCourses').textContent = assignedCount;
+    document.getElementById('unassignedCourses').textContent = unassignedCount;
+    document.getElementById('completionRate').textContent = completionRate + '%';
+}
+
+// بدء التشغيل عند تحميل الصفحة
+document.addEventListener('DOMContentLoaded', initializePage);
+</script>
+<style>
+.card {
+    border: none;
+    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+}
+
+.table th {
+    border-top: none;
+    font-weight: 600;
+}
+
+.badge {
+    font-size: 0.75em;
+}
+
+.form-control:focus, .form-select:focus {
+    border-color: #007bff;
+    box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+}
+</style>
+{% endblock %}

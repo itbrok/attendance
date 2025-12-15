@@ -1,0 +1,354 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <!-- الشريط الجانبي -->
+        <div class="col-md-3 sidebar p-0">
+            <div class="p-4 text-center border-bottom border-secondary">
+                <div class="bg-gradient-success rounded-circle d-inline-flex align-items-center justify-content-center mb-3" 
+                     style="width: 70px; height: 70px;">
+                    <i class="fas fa-chalkboard-teacher text-white fa-2x"></i>
+                </div>
+                <h5 class="text-white mb-1">الأستاذ</h5>
+                <p class="text-light mb-0 small">{{ session.user_name }}</p>
+                <small class="text-light opacity-75">{{ session.user_email }}</small>
+            </div>
+            
+            <div class="p-3">
+                <ul class="nav nav-pills flex-column">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="/professor/dashboard">
+                            <i class="fas fa-tachometer-alt me-2"></i> لوحة التحكم
+                        </a>
+                    </li>
+                    <div class="nav-item">
+                        <a class="nav-link" href="/bulk_attendance" >
+                            <i class="fas fa-users me-2"></i>تسجيل حضور لصف كامل
+                        </a>
+                    </div>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/professor/camera_attendance">
+                            <i class="fas fa-camera me-2"></i>  تسجيل الحضور فردي
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/professor/reports">
+                            <i class="fas fa-chart-bar me-2"></i> التقارير
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/professor/absences">
+                            <i class="fas fa-user-times me-2"></i> إدارة الغيابات
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/professor/student_results">
+                            <i class="fas fa-graduation-cap me-2"></i> نتائج الطلاب
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/professor/leave_management">
+                            <i class="fas fa-calendar-check me-2"></i> إدارة الإجازات
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/professor/statistics">
+                            <i class="fas fa-chart-line me-2"></i> الإحصائيات
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/professor/settings">
+                            <i class="fas fa-cogs me-2"></i> الإعدادات
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- المحتوى الرئيسي -->
+        <div class="col-md-9">
+            <div class="p-4">
+                <!-- رأس الصفحة -->
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <div>
+                        <h3 class="fw-bold text-dark mb-1">مرحباً، {{ session.user_name }}</h3>
+                        <p class="text-muted mb-0">لوحة تحكم الأستاذ - نظام الحضور الذكي</p>
+                    </div>
+                    <div class="text-end">
+                        <div class="text-muted">
+                            <i class="fas fa-calendar me-2"></i>
+                            <span id="current-date"></span>
+                        </div>
+                        <div class="text-muted">
+                            <i class="fas fa-clock me-2"></i>
+                            <span id="current-time"></span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- بطاقات الإحصائيات -->
+                <div class="row">
+                    <div class="col-xl-3 col-md-6 mb-4">
+                        <div class="stat-card bg-gradient-primary rounded-4">
+                            <i class="fas fa-users"></i>
+                            <h2 id="total-students">{{ total_students }}</h2>
+                            <p>إجمالي الطلاب</p>
+                        </div>
+                    </div>
+                    <div class="col-xl-3 col-md-6 mb-4">
+                        <div class="stat-card bg-gradient-success rounded-4">
+                            <i class="fas fa-calendar-check"></i>
+                            <h2 id="today-attendance">{{ today_attendance }}</h2>
+                            <p>الحضور اليوم</p>
+                        </div>
+                    </div>
+                    <div class="col-xl-3 col-md-6 mb-4">
+                        <div class="stat-card bg-gradient-info rounded-4">
+                            <i class="fas fa-book"></i>
+                            <h2 id="assigned-courses">{{ assigned_courses_count }}</h2>
+                            <p>المواد الموكلة</p>
+                        </div>
+                    </div>
+                    <div class="col-xl-3 col-md-6 mb-4">
+                        <div class="stat-card bg-gradient-warning rounded-4">
+                            <i class="fas fa-chalkboard"></i>
+                            <h2 id="weekly-sessions">{{ weekly_sessions }}</h2>
+                            <p>الحصص الأسبوعية</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- الإجراءات السريعة -->
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <div class="card">
+                            <div class="card-header bg-dark text-white">
+                                <h5 class="mb-0"><i class="fas fa-bolt me-2"></i>إجراءات سريعة</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="row g-3">
+                                    <div class="col-md-3 col-6">
+                                        <a href="/professor/camera_attendance" class="btn btn-primary w-100">
+                                            <i class="fas fa-camera me-2"></i>تسجيل الحضور
+                                        </a>
+                                    </div>
+                                    <div class="col-md-3 col-6">
+                                        <a href="/professor/reports" class="btn btn-success w-100">
+                                            <i class="fas fa-chart-bar me-2"></i>عرض التقارير
+                                        </a>
+                                    </div>
+                                    <div class="col-md-3 col-6">
+                                        <a href="/professor/absences" class="btn btn-warning w-100">
+                                            <i class="fas fa-user-times me-2"></i>إدارة الغيابات
+                                        </a>
+                                    </div>
+                                    <div class="col-md-3 col-6">
+                                        <a href="/professor/leave_management" class="btn btn-info w-100">
+                                            <i class="fas fa-calendar-check me-2"></i>طلبات الإجازة
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <!-- الحصص القادمة -->
+                    <div class="col-lg-8 mb-4">
+                        <div class="card h-100">
+                            <div class="card-header bg-success text-white">
+                                <h5 class="mb-0">
+                                    <i class="fas fa-calendar-alt me-2"></i>الحصص القادمة اليوم
+                                    <button class="btn btn-sm btn-light float-end" onclick="loadUpcomingSessions()">
+                                        <i class="fas fa-sync-alt"></i>
+                                    </button>
+                                </h5>
+                            </div>
+                            <div class="card-body">
+                                <div id="upcoming-sessions-loading" class="text-center py-4">
+                                    <div class="spinner-border text-success" role="status">
+                                        <span class="visually-hidden">جاري التحميل...</span>
+                                    </div>
+                                    <p class="text-muted mt-2">جاري تحميل الحصص القادمة...</p>
+                                </div>
+                                <div id="upcoming-sessions-content" style="display: none;">
+                                    <div class="table-responsive">
+                                        <table class="table table-hover">
+                                            <thead class="table-light">
+                                                <tr>
+                                                    <th>المادة</th>
+                                                    <th>الوقت</th>
+                                                    <th>القاعة</th>
+                                                    <th>عدد الطلاب</th>
+                                                    <th>الإجراء</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="sessions-table-body">
+                                                <!-- سيتم ملؤها بالبيانات -->
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                                <div id="no-sessions-message" class="text-center py-4" style="display: none;">
+                                    <i class="fas fa-calendar-times fa-3x text-muted mb-3"></i>
+                                    <p class="text-muted">لا توجد حصص قادمة اليوم</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- التنبيهات -->
+                    <div class="col-lg-4 mb-4">
+                        <div class="card h-100">
+                            <div class="card-header bg-info text-white">
+                                <h5 class="mb-0">
+                                    <i class="fas fa-bell me-2"></i>التنبيهات
+                                    <button class="btn btn-sm btn-light float-end" onclick="loadAlerts()">
+                                        <i class="fas fa-sync-alt"></i>
+                                    </button>
+                                </h5>
+                            </div>
+                            <div class="card-body">
+                                <div id="alerts-loading" class="text-center py-3">
+                                    <div class="spinner-border text-info" role="status">
+                                        <span class="visually-hidden">جاري التحميل...</span>
+                                    </div>
+                                </div>
+                                <div id="alerts-content" style="display: none;">
+                                    <div class="list-group list-group-flush" id="alerts-list">
+                                        <!-- سيتم ملؤها بالتنبيهات -->
+                                    </div>
+                                </div>
+                                <div id="no-alerts-message" class="text-center py-3" style="display: none;">
+                                    <i class="fas fa-check-circle fa-2x text-success mb-2"></i>
+                                    <p class="text-muted">لا توجد تنبيهات حالياً</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- المواد الموكلة وإحصائيات الحضور -->
+                <div class="row">
+                    <!-- المواد الموكلة -->
+                    <div class="col-lg-4 mb-4">
+                        <div class="card">
+                            <div class="card-header bg-warning text-white">
+                                <h5 class="mb-0">
+                                    <i class="fas fa-book me-2"></i>المواد الموكلة
+                                </h5>
+                            </div>
+                            <div class="card-body">
+                                <div id="courses-loading" class="text-center py-3">
+                                    <div class="spinner-border text-warning" role="status">
+                                        <span class="visually-hidden">جاري التحميل...</span>
+                                    </div>
+                                </div>
+                                <div id="courses-content" style="display: none;">
+                                    <div class="list-group list-group-flush" id="courses-list">
+                                        <!-- سيتم ملؤها بالمواد -->
+                                    </div>
+                                </div>
+                                <div id="no-courses-message" class="text-center py-3" style="display: none;">
+                                    <i class="fas fa-book fa-2x text-muted mb-2"></i>
+                                    <p class="text-muted">لا توجد مواد موكلة</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- إحصائيات الحضور -->
+                    <div class="col-lg-8 mb-4">
+                        <div class="card">
+                            <div class="card-header bg-primary text-white">
+                                <h5 class="mb-0">
+                                    <i class="fas fa-chart-line me-2"></i>إحصائيات الحضور
+                                </h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <canvas id="attendanceChart" width="400" height="200"></canvas>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div id="attendance-stats">
+                                            <div class="text-center py-4">
+                                                <div class="spinner-border text-primary" role="status">
+                                                    <span class="visually-hidden">جاري التحميل...</span>
+                                                </div>
+                                                <p class="text-muted mt-2">جاري تحميل الإحصائيات...</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- نموذج بدء الحصة -->
+<div class="modal fade" id="startSessionModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title">بدء جلسة الحضور</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>هل تريد بدء جلسة تسجيل الحضور للمادة: <strong id="course-name-modal"></strong>؟</p>
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle me-2"></i>
+                    سيتم تفعيل الكاميرا لتسجيل الحضور تلقائياً
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                <button type="button" class="btn btn-success" onclick="startAttendanceSession()">بدء الجلسة</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="/static/js/professor_dashboard.js"></script>
+
+<style>
+.sidebar {
+    background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+}
+
+.stat-card {
+    cursor: pointer;
+}
+
+.stat-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+}
+
+.list-group-item {
+    border: none;
+    border-bottom: 1px solid #eee;
+    transition: background-color 0.3s ease;
+}
+
+.list-group-item:hover {
+    background-color: #f8f9fa;
+}
+
+.list-group-item:last-child {
+    border-bottom: none;
+}
+
+.btn-sm {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.875rem;
+}
+</style>
+{% endblock %}

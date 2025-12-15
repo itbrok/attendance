@@ -1,0 +1,1218 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام إدارة الكليات والأقسام والمراحل</title>
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --success-color: #27ae60;
+            --info-color: #17a2b8;
+            --warning-color: #f39c12;
+            --danger-color: #e74c3c;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f8f9fa;
+            padding-top: 20px;
+            padding-bottom: 50px;
+        }
+        
+        .card {
+            border-radius: 10px;
+            border: none;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+            transition: transform 0.3s ease;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .card-header {
+            border-radius: 10px 10px 0 0 !important;
+            font-weight: 600;
+            padding: 15px 20px;
+        }
+        
+        .table th {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            font-weight: 600;
+        }
+        
+        .badge {
+            padding: 5px 10px;
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+        
+        .badge-college {
+            background-color: var(--info-color) !important;
+        }
+        
+        .badge-department {
+            background-color: var(--success-color) !important;
+        }
+        
+        .badge-level {
+            background-color: var(--warning-color) !important;
+            color: #333 !important;
+        }
+        
+        .btn-group-sm .btn {
+            padding: 0.25rem 0.5rem;
+            font-size: 0.875rem;
+        }
+        
+        .form-control, .form-select {
+            border-radius: 5px;
+            padding: 10px 15px;
+            border: 1px solid #ddd;
+        }
+        
+        .form-control:focus, .form-select:focus {
+            border-color: var(--secondary-color);
+            box-shadow: 0 0 0 0.2rem rgba(52, 152, 219, 0.25);
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px 0;
+        }
+        
+        .alert-custom {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            min-width: 300px;
+            animation: slideIn 0.3s ease;
+        }
+        
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        
+        .step-number {
+            display: inline-block;
+            width: 30px;
+            height: 30px;
+            background-color: var(--primary-color);
+            color: white;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 30px;
+            margin-left: 10px;
+        }
+        
+        .header-title {
+            color: var(--primary-color);
+            border-bottom: 3px solid var(--secondary-color);
+            padding-bottom: 10px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-box {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+        
+        .stat-label {
+            color: #666;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <!-- العنوان الرئيسي -->
+        <div class="row mb-4">
+            <div class="col-md-12">
+                <h1 class="header-title">
+                    <i class="fas fa-university me-2"></i>
+                    نظام إدارة الكليات والأقسام والمراحل
+                </h1>
+                <p class="text-muted">إدارة كاملة للهيكل التنظيمي للجامعة مع حفظ البيانات في قاعدة البيانات</p>
+            </div>
+        </div>
+        
+        <!-- إحصائيات سريعة -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="stat-box">
+                    <div class="stat-number" id="collegesCount">0</div>
+                    <div class="stat-label">كلية</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-box">
+                    <div class="stat-number" id="departmentsCount">0</div>
+                    <div class="stat-label">قسم</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-box">
+                    <div class="stat-number" id="levelsCount">0</div>
+                    <div class="stat-label">مرحلة</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-box">
+                    <div class="stat-number" id="totalCount">0</div>
+                    <div class="stat-label">إجمالي</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- الإجراءات السريعة -->
+        <div class="row mb-4">
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-plus-circle"></i>
+                            <span class="step-number">1</span>
+                            إضافة كلية جديدة
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="addCollegeForm">
+                            <div class="mb-3">
+                                <label class="form-label">اسم الكلية</label>
+                                <input type="text" class="form-control" id="collegeName" 
+                                       placeholder="أدخل اسم الكلية (مثال: كلية الهندسة)" required>
+                                <div class="form-text">يجب أن يكون الاسم فريداً وغير مكرر</div>
+                            </div>
+                            <button type="submit" class="btn btn-success w-100">
+                                <i class="fas fa-save"></i> حفظ الكلية
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-header bg-info text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-plus-circle"></i>
+                            <span class="step-number">2</span>
+                            إضافة قسم جديد
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="addDepartmentForm">
+                            <div class="mb-3">
+                                <label class="form-label">اختر الكلية</label>
+                                <select class="form-select" id="collegeSelect" required>
+                                    <option value="">اختر الكلية</option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">اسم القسم</label>
+                                <input type="text" class="form-control" id="departmentName" 
+                                       placeholder="أدخل اسم القسم (مثال: هندسة الحاسوب)" required>
+                            </div>
+                            <button type="submit" class="btn btn-info w-100">
+                                <i class="fas fa-save"></i> حفظ القسم
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-header bg-warning text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-plus-circle"></i>
+                            <span class="step-number">3</span>
+                            إضافة مرحلة جديدة
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="addLevelForm">
+                            <div class="mb-3">
+                                <label class="form-label">اسم المرحلة</label>
+                                <input type="text" class="form-control" id="levelName" 
+                                       placeholder="مثال: المرحلة الأولى" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">رقم المرحلة</label>
+                                <input type="number" class="form-control" id="levelNumber" 
+                                       min="1" max="10" value="1" required>
+                                <div class="form-text">من 1 إلى 10 (يجب أن يكون الرقم فريداً)</div>
+                            </div>
+                            <button type="submit" class="btn btn-warning w-100">
+                                <i class="fas fa-save"></i> حفظ المرحلة
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- عرض البيانات -->
+        <div class="row">
+            <div class="col-md-12">
+                <div class="card">
+                    <div class="card-header bg-dark text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-table"></i> 
+                            قاعدة البيانات - عرض جميع السجلات
+                            <span class="badge bg-light text-dark float-end" id="totalRecords">0 سجل</span>
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <!-- زر التحديث -->
+                        <div class="mb-3">
+                            <button id="refreshBtn" class="btn btn-primary">
+                                <i class="fas fa-sync-alt"></i> تحديث البيانات
+                            </button>
+                            <button id="exportBtn" class="btn btn-secondary">
+                                <i class="fas fa-download"></i> تصدير البيانات
+                            </button>
+                        </div>
+                        
+                        <!-- جدول البيانات -->
+                        <div class="table-responsive">
+                            <table class="table table-hover" id="allDataTable">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th width="5%">#</th>
+                                        <th width="10%">النوع</th>
+                                        <th width="25%">الاسم</th>
+                                        <th width="20%">الكلية</th>
+                                        <th width="20%">القسم</th>
+                                        <th width="10%">رقم المرحلة</th>
+                                        <th width="10%">الإجراءات</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="allDataList">
+                                    <!-- سيتم ملؤها بالبيانات -->
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <!-- حالة التحميل -->
+                        <div id="loadingState" class="loading">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">جاري التحميل...</span>
+                            </div>
+                            <p class="mt-2 text-muted">جاري تحميل البيانات من قاعدة البيانات...</p>
+                        </div>
+                        
+                        <!-- حالة فارغة -->
+                        <div id="emptyState" class="text-center py-5" style="display: none;">
+                            <i class="fas fa-database fa-3x text-muted mb-3"></i>
+                            <h4 class="text-muted">لا توجد بيانات</h4>
+                            <p class="text-muted">ابدأ بإضافة كلية جديدة</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- نصائح وأساليب -->
+        <div class="row mt-4">
+            <div class="col-md-12">
+                <div class="card">
+                    <div class="card-header bg-light">
+                        <h5 class="mb-0">
+                            <i class="fas fa-lightbulb"></i> نصائح للاستخدام
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="d-flex">
+                                    <i class="fas fa-check-circle text-success me-2 mt-1"></i>
+                                    <div>
+                                        <strong>التسلسل المنطقي:</strong>
+                                        <p class="mb-0 text-muted">ابدأ بإضافة الكلية، ثم الأقسام، ثم المراحل</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="d-flex">
+                                    <i class="fas fa-check-circle text-success me-2 mt-1"></i>
+                                    <div>
+                                        <strong>تفادي التكرار:</strong>
+                                        <p class="mb-0 text-muted">النظام يمنع إضافة أسماء أو أرقام مكررة</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="d-flex">
+                                    <i class="fas fa-check-circle text-success me-2 mt-1"></i>
+                                    <div>
+                                        <strong>التحديث التلقائي:</strong>
+                                        <p class="mb-0 text-muted">البيانات تتحد تلقائياً كل 30 ثانية</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- نموذج التأكيد -->
+    <div class="modal fade" id="confirmModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalTitle"></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="modalMessage"></div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="button" class="btn btn-primary" id="modalConfirmBtn">تأكيد</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- نموذج التعديل -->
+    <div class="modal fade" id="editModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="editModalTitle"></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="editModalBody">
+                    <!-- سيتم ملؤها ديناميكياً -->
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="button" class="btn btn-primary" id="editModalSaveBtn">حفظ التغييرات</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    
+    <!-- Bootstrap 5 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- JavaScript الكامل -->
+    <script>
+    // =============================================
+    // متغيرات النظام
+    // =============================================
+    let colleges = [];
+    let departments = [];
+    let levels = [];
+    let currentAction = '';
+    let currentItem = null;
+    let autoRefreshInterval = null;
+
+    // =============================================
+    // تهيئة النظام عند تحميل الصفحة
+    // =============================================
+    $(document).ready(function() {
+        console.log('🚀 نظام إدارة الكليات والأقسام والمراحل - جاهز للتشغيل');
+        
+        // تحميل البيانات الأولية
+        loadAllData();
+        
+        // إعداد الأحداث
+        setupEventListeners();
+        
+        // بدء التحديث التلقائي
+        startAutoRefresh();
+        
+        // عرض رسالة ترحيب
+        showAlert('مرحباً بك في نظام إدارة الكليات والأقسام والمراحل', 'info');
+    });
+
+    // =============================================
+    // إعداد أحداث النظام
+    // =============================================
+    function setupEventListeners() {
+        // إضافة كلية
+        $('#addCollegeForm').submit(function(e) {
+            e.preventDefault();
+            addCollege();
+        });
+
+        // إضافة قسم
+        $('#addDepartmentForm').submit(function(e) {
+            e.preventDefault();
+            addDepartment();
+        });
+
+        // إضافة مرحلة
+        $('#addLevelForm').submit(function(e) {
+            e.preventDefault();
+            addLevel();
+        });
+
+        // تحديث البيانات
+        $('#refreshBtn').click(function() {
+            loadAllData();
+        });
+
+        // تصدير البيانات
+        $('#exportBtn').click(function() {
+            exportData();
+        });
+
+        // تأكيد الإجراءات
+        $('#modalConfirmBtn').click(handleModalConfirm);
+        
+        // حفظ التعديلات
+        $('#editModalSaveBtn').click(handleEditSave);
+    }
+
+    // =============================================
+    // دوال تحميل البيانات من قاعدة البيانات
+    // =============================================
+    function loadAllData() {
+        showLoading();
+        
+        // إظهار رسالة التحديث
+        if ($('#refreshBtn').hasClass('clicked')) {
+            showAlert('جاري تحديث البيانات من قاعدة البيانات...', 'info');
+        }
+        
+        // جلب جميع البيانات بالتوازي
+        Promise.all([
+            loadColleges(),
+            loadDepartments(),
+            loadLevels()
+        ]).then(() => {
+            renderAllData();
+            updateStatistics();
+            hideLoading();
+            
+            console.log(`✅ تم تحميل: ${colleges.length} كلية، ${departments.length} قسم، ${levels.length} مرحلة`);
+            
+            if ($('#refreshBtn').hasClass('clicked')) {
+                showAlert('تم تحديث البيانات بنجاح', 'success');
+                $('#refreshBtn').removeClass('clicked');
+            }
+        }).catch(error => {
+            console.error('❌ خطأ في تحميل البيانات:', error);
+            showAlert('حدث خطأ في تحميل البيانات من الخادم', 'error');
+            hideLoading();
+        });
+    }
+
+    function loadColleges() {
+        return new Promise((resolve, reject) => {
+            $.ajax({
+                url: '/api/colleges',
+                method: 'GET',
+                success: function(response) {
+                    if (response.success) {
+                        colleges = response.colleges || [];
+                        populateCollegeSelect();
+                        resolve();
+                    } else {
+                        reject(response.error);
+                    }
+                },
+                error: function(xhr, status, error) {
+                    reject(error);
+                }
+            });
+        });
+    }
+
+    function loadDepartments() {
+        return new Promise((resolve, reject) => {
+            $.ajax({
+                url: '/api/departments',
+                method: 'GET',
+                success: function(response) {
+                    if (response.success) {
+                        departments = response.departments || [];
+                        resolve();
+                    } else {
+                        reject(response.error);
+                    }
+                },
+                error: function(xhr, status, error) {
+                    reject(error);
+                }
+            });
+        });
+    }
+
+    function loadLevels() {
+        return new Promise((resolve, reject) => {
+            $.ajax({
+                url: '/api/levels',
+                method: 'GET',
+                success: function(response) {
+                    if (response.success) {
+                        levels = response.levels || [];
+                        resolve();
+                    } else {
+                        reject(response.error);
+                    }
+                },
+                error: function(xhr, status, error) {
+                    reject(error);
+                }
+            });
+        });
+    }
+
+    // =============================================
+    // دوال إضافة البيانات إلى قاعدة البيانات
+    // =============================================
+    function addCollege() {
+        const collegeName = $('#collegeName').val().trim();
+        
+        if (!collegeName) {
+            showAlert('يرجى إدخال اسم الكلية', 'warning');
+            return;
+        }
+        
+        // التحقق من عدم التكرار محلياً
+        if (colleges.some(c => c.name.toLowerCase() === collegeName.toLowerCase())) {
+            showAlert('اسم الكلية موجود مسبقاً في النظام', 'warning');
+            return;
+        }
+        
+        $.ajax({
+            url: '/api/colleges/simple',
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({ name: collegeName }),
+            success: function(response) {
+                if (response.success) {
+                    showAlert(response.message, 'success');
+                    $('#collegeName').val('');
+                    loadAllData(); // إعادة تحميل البيانات
+                } else {
+                    showAlert(response.error, 'error');
+                }
+            },
+            error: function(xhr, status, error) {
+                console.error('❌ خطأ في إضافة الكلية:', error);
+                showAlert('حدث خطأ في الاتصال بالخادم', 'error');
+            }
+        });
+    }
+
+    function addDepartment() {
+        const collegeId = $('#collegeSelect').val();
+        const departmentName = $('#departmentName').val().trim();
+        
+        if (!collegeId || !departmentName) {
+            showAlert('يرجى ملء جميع الحقول', 'warning');
+            return;
+        }
+        
+        // التحقق من عدم التكرار محلياً
+        if (departments.some(d => 
+            d.name.toLowerCase() === departmentName.toLowerCase() && 
+            d.college_id == collegeId
+        )) {
+            showAlert('اسم القسم موجود مسبقاً في هذه الكلية', 'warning');
+            return;
+        }
+        
+        $.ajax({
+            url: '/api/departments',
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({ 
+                name: departmentName, 
+                college_id: parseInt(collegeId)
+            }),
+            success: function(response) {
+                if (response.success) {
+                    showAlert(response.message, 'success');
+                    $('#departmentName').val('');
+                    loadAllData(); // إعادة تحميل البيانات
+                } else {
+                    showAlert(response.error, 'error');
+                }
+            },
+            error: function(xhr, status, error) {
+                console.error('❌ خطأ في إضافة القسم:', error);
+                showAlert('حدث خطأ في الاتصال بالخادم', 'error');
+            }
+        });
+    }
+
+    function addLevel() {
+        const levelName = $('#levelName').val().trim();
+        const levelNumber = $('#levelNumber').val();
+        
+        if (!levelName || !levelNumber) {
+            showAlert('يرجى ملء جميع الحقول', 'warning');
+            return;
+        }
+        
+        // التحقق من عدم تكرار رقم المرحلة
+        if (levels.some(l => l.level_number == levelNumber)) {
+            showAlert(`رقم المرحلة ${levelNumber} مستخدم مسبقاً`, 'warning');
+            return;
+        }
+        
+        $.ajax({
+            url: '/api/levels',
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({ 
+                level_name: levelName,
+                level_number: parseInt(levelNumber)
+            }),
+            success: function(response) {
+                if (response.success) {
+                    showAlert(response.message, 'success');
+                    $('#levelName').val('');
+                    $('#levelNumber').val('1');
+                    loadAllData(); // إعادة تحميل البيانات
+                } else {
+                    showAlert(response.error, 'error');
+                }
+            },
+            error: function(xhr, status, error) {
+                console.error('❌ خطأ في إضافة المرحلة:', error);
+                showAlert('حدث خطأ في الاتصال بالخادم', 'error');
+            }
+        });
+    }
+
+    // =============================================
+    // دوال عرض البيانات
+    // =============================================
+    function renderAllData() {
+        const $list = $('#allDataList');
+        $list.empty();
+        
+        let rowIndex = 1;
+        let hasData = false;
+        
+        // عرض الكليات
+        colleges.forEach(item => {
+            const row = createCollegeRow(item, rowIndex++);
+            $list.append(row);
+            hasData = true;
+        });
+        
+        // عرض الأقسام
+        departments.forEach(item => {
+            const row = createDepartmentRow(item, rowIndex++);
+            $list.append(row);
+            hasData = true;
+        });
+        
+        // عرض المراحل
+        levels.forEach(item => {
+            const row = createLevelRow(item, rowIndex++);
+            $list.append(row);
+            hasData = true;
+        });
+        
+        // التحكم في عرض الحالات
+        if (hasData) {
+            $('#emptyState').hide();
+            $('.table-responsive').show();
+            $('#totalRecords').text(`${rowIndex-1} سجل`);
+        } else {
+            $('#emptyState').show();
+            $('.table-responsive').hide();
+            $('#totalRecords').text('0 سجل');
+        }
+        
+        // إضافة الأحداث للعناصر الجديدة
+        addDynamicEventListeners();
+    }
+
+    function createCollegeRow(college, index) {
+        return `
+            <tr data-type="college" data-id="${college.college_id}">
+                <td>${index}</td>
+                <td>
+                    <span class="badge badge-college">كلية</span>
+                </td>
+                <td>
+                    <strong>${college.name}</strong>
+                    <br>
+                    <small class="text-muted">ID: ${college.college_id}</small>
+                </td>
+                <td>---</td>
+                <td>---</td>
+                <td>---</td>
+                <td>
+                    <div class="btn-group btn-group-sm">
+                        <button class="btn btn-warning edit-item" 
+                                data-type="college" 
+                                data-id="${college.college_id}"
+                                data-name="${college.name}"
+                                title="تعديل">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn btn-danger delete-item" 
+                                data-type="college" 
+                                data-id="${college.college_id}"
+                                data-name="${college.name}"
+                                title="حذف">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </td>
+            </tr>
+        `;
+    }
+
+    function createDepartmentRow(department, index) {
+        const collegeName = department.college_name || 'غير محدد';
+        return `
+            <tr data-type="department" data-id="${department.department_id}">
+                <td>${index}</td>
+                <td>
+                    <span class="badge badge-department">قسم</span>
+                </td>
+                <td>
+                    <strong>${department.name}</strong>
+                    <br>
+                    <small class="text-muted">ID: ${department.department_id}</small>
+                </td>
+                <td>${collegeName}</td>
+                <td>---</td>
+                <td>---</td>
+                <td>
+                    <div class="btn-group btn-group-sm">
+                        <button class="btn btn-warning edit-item" 
+                                data-type="department" 
+                                data-id="${department.department_id}"
+                                data-name="${department.name}"
+                                data-college-id="${department.college_id}"
+                                title="تعديل">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn btn-danger delete-item" 
+                                data-type="department" 
+                                data-id="${department.department_id}"
+                                data-name="${department.name}"
+                                title="حذف">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </td>
+            </tr>
+        `;
+    }
+
+    function createLevelRow(level, index) {
+        return `
+            <tr data-type="level" data-id="${level.level_id}">
+                <td>${index}</td>
+                <td>
+                    <span class="badge badge-level">مرحلة</span>
+                </td>
+                <td>
+                    <strong>${level.level_name}</strong>
+                    <br>
+                    <small class="text-muted">ID: ${level.level_id}</small>
+                </td>
+                <td>---</td>
+                <td>---</td>
+                <td><span class="badge bg-primary">${level.level_number}</span></td>
+                <td>
+                    <div class="btn-group btn-group-sm">
+                        <button class="btn btn-warning edit-item" 
+                                data-type="level" 
+                                data-id="${level.level_id}"
+                                data-name="${level.level_name}"
+                                data-number="${level.level_number}"
+                                title="تعديل">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn btn-danger delete-item" 
+                                data-type="level" 
+                                data-id="${level.level_id}"
+                                data-name="${level.level_name}"
+                                title="حذف">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </td>
+            </tr>
+        `;
+    }
+
+    function populateCollegeSelect() {
+        const $select = $('#collegeSelect');
+        $select.empty();
+        $select.append('<option value="">اختر الكلية</option>');
+        
+        colleges.forEach(college => {
+            $select.append(`<option value="${college.college_id}">${college.name}</option>`);
+        });
+    }
+
+    // =============================================
+    // دوال التعديل والحذف
+    // =============================================
+    function addDynamicEventListeners() {
+        // إضافة حدث الحذف
+        $('.delete-item').off('click').on('click', handleDeleteClick);
+        
+        // إضافة حدث التعديل
+        $('.edit-item').off('click').on('click', handleEditClick);
+    }
+
+    function handleDeleteClick() {
+        currentAction = 'delete';
+        currentItem = {
+            type: $(this).data('type'),
+            id: $(this).data('id'),
+            name: $(this).data('name')
+        };
+        
+        $('#modalTitle').html('<i class="fas fa-exclamation-triangle text-danger"></i> تأكيد الحذف');
+        $('#modalMessage').html(`
+            <div class="alert alert-danger">
+                <strong>تحذير!</strong> هل أنت متأكد من حذف ${getTypeArabic(currentItem.type)} 
+                "<strong>${currentItem.name}</strong>"؟
+                <br>
+                <small class="text-muted">هذا الإجراء لا يمكن التراجع عنه وقد يؤثر على البيانات المرتبطة</small>
+            </div>
+        `);
+        $('#modalConfirmBtn')
+            .html('<i class="fas fa-trash"></i> تأكيد الحذف')
+            .removeClass()
+            .addClass('btn btn-danger');
+        
+        $('#confirmModal').modal('show');
+    }
+
+    function handleEditClick() {
+        const type = $(this).data('type');
+        const id = $(this).data('id');
+        const name = $(this).data('name');
+        
+        currentAction = 'edit';
+        currentItem = { type: type, id: id, name: name };
+        
+        switch(type) {
+            case 'college':
+                showEditCollegeModal(id, name);
+                break;
+            case 'department':
+                const collegeId = $(this).data('college-id');
+                currentItem.college_id = collegeId;
+                showEditDepartmentModal(id, name, collegeId);
+                break;
+            case 'level':
+                const levelNumber = $(this).data('number');
+                currentItem.level_number = levelNumber;
+                showEditLevelModal(id, name, levelNumber);
+                break;
+        }
+    }
+
+    function showEditCollegeModal(id, name) {
+        $('#editModalTitle').html('<i class="fas fa-edit text-primary"></i> تعديل الكلية');
+        $('#editModalBody').html(`
+            <div class="mb-3">
+                <label class="form-label">اسم الكلية الجديد</label>
+                <input type="text" class="form-control" id="editCollegeName" 
+                       value="${name}" required>
+            </div>
+        `);
+        $('#editModal').modal('show');
+    }
+
+    function showEditDepartmentModal(id, name, collegeId) {
+        let collegeOptions = '<option value="">اختر الكلية</option>';
+        colleges.forEach(college => {
+            const selected = college.college_id == collegeId ? 'selected' : '';
+            collegeOptions += `<option value="${college.college_id}" ${selected}>${college.name}</option>`;
+        });
+        
+        $('#editModalTitle').html('<i class="fas fa-edit text-primary"></i> تعديل القسم');
+        $('#editModalBody').html(`
+            <div class="mb-3">
+                <label class="form-label">اسم القسم الجديد</label>
+                <input type="text" class="form-control" id="editDepartmentName" 
+                       value="${name}" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">الكلية التابع لها</label>
+                <select class="form-select" id="editDepartmentCollege">
+                    ${collegeOptions}
+                </select>
+            </div>
+        `);
+        $('#editModal').modal('show');
+    }
+
+    function showEditLevelModal(id, name, levelNumber) {
+        $('#editModalTitle').html('<i class="fas fa-edit text-primary"></i> تعديل المرحلة');
+        $('#editModalBody').html(`
+            <div class="mb-3">
+                <label class="form-label">اسم المرحلة الجديد</label>
+                <input type="text" class="form-control" id="editLevelName" 
+                       value="${name}" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">رقم المرحلة</label>
+                <input type="number" class="form-control" id="editLevelNumber" 
+                       value="${levelNumber}" min="1" max="10" required>
+            </div>
+        `);
+        $('#editModal').modal('show');
+    }
+
+    function handleModalConfirm() {
+        if (currentAction === 'delete' && currentItem) {
+            performDelete();
+        }
+    }
+
+    function handleEditSave() {
+        if (currentAction === 'edit' && currentItem) {
+            performEdit();
+        }
+    }
+
+    function performDelete() {
+        let url = '';
+        
+        switch(currentItem.type) {
+            case 'college':
+                url = `/api/colleges/${currentItem.id}`;
+                break;
+            case 'department':
+                url = `/api/departments/${currentItem.id}`;
+                break;
+            case 'level':
+                url = `/api/levels/${currentItem.id}`;
+                break;
+        }
+        
+        $.ajax({
+            url: url,
+            method: 'DELETE',
+            success: function(response) {
+                if (response.success) {
+                    showAlert(response.message, 'success');
+                    $('#confirmModal').modal('hide');
+                    loadAllData();
+                } else {
+                    showAlert(response.error, 'error');
+                }
+            },
+            error: function(xhr, status, error) {
+                console.error('❌ خطأ في الحذف:', error);
+                showAlert('حدث خطأ في الاتصال بالخادم', 'error');
+            }
+        });
+    }
+
+    function performEdit() {
+        let url = '';
+        let data = {};
+        
+        switch(currentItem.type) {
+            case 'college':
+                url = `/api/colleges/${currentItem.id}`;
+                data = {
+                    name: $('#editCollegeName').val().trim()
+                };
+                break;
+            case 'department':
+                url = `/api/departments/${currentItem.id}`;
+                data = {
+                    name: $('#editDepartmentName').val().trim(),
+                    college_id: parseInt($('#editDepartmentCollege').val())
+                };
+                break;
+            case 'level':
+                url = `/api/levels/${currentItem.id}`;
+                data = {
+                    level_name: $('#editLevelName').val().trim(),
+                    level_number: parseInt($('#editLevelNumber').val())
+                };
+                break;
+        }
+        
+        // التحقق من صحة البيانات
+        if (!data.name || (data.college_id && !data.college_id) || (data.level_number && !data.level_number)) {
+            showAlert('يرجى ملء جميع الحقول بشكل صحيح', 'warning');
+            return;
+        }
+        
+        $.ajax({
+            url: url,
+            method: 'PUT',
+            contentType: 'application/json',
+            data: JSON.stringify(data),
+            success: function(response) {
+                if (response.success) {
+                    showAlert(response.message, 'success');
+                    $('#editModal').modal('hide');
+                    loadAllData();
+                } else {
+                    showAlert(response.error, 'error');
+                }
+            },
+            error: function(xhr, status, error) {
+                console.error('❌ خطأ في التعديل:', error);
+                showAlert('حدث خطأ في الاتصال بالخادم', 'error');
+            }
+        });
+    }
+
+    // =============================================
+    // دوال مساعدة
+    // =============================================
+    function getTypeArabic(type) {
+        const types = {
+            'college': 'الكلية',
+            'department': 'القسم', 
+            'level': 'المرحلة'
+        };
+        return types[type] || type;
+    }
+
+    function showAlert(message, type) {
+        const alertClass = type === 'success' ? 'alert-success' : 
+                          type === 'warning' ? 'alert-warning' : 
+                          type === 'info' ? 'alert-info' : 'alert-danger';
+        
+        const icon = type === 'success' ? 'check-circle' : 
+                    type === 'warning' ? 'exclamation-triangle' : 
+                    type === 'info' ? 'info-circle' : 'exclamation-circle';
+        
+        // إزالة التنبيهات القديمة
+        $('.alert-custom').remove();
+        
+        // إضافة تنبيه جديد
+        const alertHtml = `
+            <div class="alert ${alertClass} alert-dismissible fade show alert-custom" role="alert">
+                <div class="d-flex align-items-center">
+                    <i class="fas fa-${icon} me-2"></i>
+                    <div class="flex-grow-1">${message}</div>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            </div>
+        `;
+        
+        $('body').append(alertHtml);
+        
+        // إغلاق التنبيه تلقائياً بعد 5 ثواني
+        setTimeout(() => {
+            $('.alert-custom').alert('close');
+        }, 5000);
+    }
+
+    function showLoading() {
+        $('#loadingState').show();
+        $('#emptyState').hide();
+        $('.table-responsive').hide();
+        $('#refreshBtn').prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> جاري التحميل...');
+    }
+
+    function hideLoading() {
+        $('#loadingState').hide();
+        $('#refreshBtn').prop('disabled', false).html('<i class="fas fa-sync-alt"></i> تحديث البيانات');
+    }
+
+    function updateStatistics() {
+        $('#collegesCount').text(colleges.length);
+        $('#departmentsCount').text(departments.length);
+        $('#levelsCount').text(levels.length);
+        $('#totalCount').text(colleges.length + departments.length + levels.length);
+    }
+
+    function exportData() {
+        let csvContent = "data:text/csv;charset=utf-8,\uFEFF";
+        csvContent += "النوع,الاسم,الكلية,القسم,رقم المرحلة\n";
+        
+        // الكليات
+        colleges.forEach(college => {
+            csvContent += `كلية,${college.name},,,,\n`;
+        });
+        
+        // الأقسام
+        departments.forEach(dept => {
+            csvContent += `قسم,${dept.name},${dept.college_name || ''},,,\n`;
+        });
+        
+        // المراحل
+        levels.forEach(level => {
+            csvContent += `مرحلة,${level.level_name},,,,${level.level_number}\n`;
+        });
+        
+        const encodedUri = encodeURI(csvContent);
+        const link = document.createElement("a");
+        link.setAttribute("href", encodedUri);
+        link.setAttribute("download", "بيانات_الكليات_والأقسام_والمراحل.csv");
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        
+        showAlert('تم تصدير البيانات بنجاح', 'success');
+    }
+
+    function startAutoRefresh() {
+        // إيقاف أي فاصل زمني سابق
+        if (autoRefreshInterval) {
+            clearInterval(autoRefreshInterval);
+        }
+        
+        // بدء فاصل زمني جديد (كل 30 ثانية)
+        autoRefreshInterval = setInterval(() => {
+            console.log('🔄 تحديث البيانات تلقائياً...');
+            loadAllData();
+        }, 30000); // 30 ثانية
+    }
+
+    // =============================================
+    // تهيئة ناجحة
+    // =============================================
+    console.log('✅ نظام إدارة الكليات والأقسام والمراحل - جاهز للعمل!');
+    console.log('📊 المميزات:');
+    console.log('   • إضافة وتعديل وحذف الكليات والأقسام والمراحل');
+    console.log('   • تحديث البيانات تلقائياً كل 30 ثانية');
+    console.log('   • التحقق من التكرار ومنع البيانات المكررة');
+    console.log('   • إحصائيات حية وتصدير البيانات');
+    console.log('   • واجهة عربية كاملة وتصميم متجاوب');
+    </script>
+</body>
+</html>

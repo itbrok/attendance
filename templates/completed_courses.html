@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-gradient-primary text-white">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h4 class="mb-0">
+                            <i class="fas fa-check-circle me-2"></i> المواد المستوفية
+                        </h4>
+                        <div class="badge bg-light text-dark">
+                            <i class="fas fa-tasks me-1"></i> متابعة الإنجاز
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <!-- جدول المواد المستوفية -->
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>اسم الطالب</th>
+                                    <th>المادة</th>
+                                    <th>المستوى</th>
+                                    <th>تاريخ الإكمال</th>
+                                    <th>الحضور المطلوب</th>
+                                    <th>الحالة</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for completed, student, course, level in completed_courses %}
+                                <tr>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="bg-primary rounded-circle p-2 me-3">
+                                                <i class="fas fa-user text-white"></i>
+                                            </div>
+                                            <div>
+                                                <strong>{{ student.name }}</strong>
+                                                <br>
+                                                <small class="text-muted">{{ student.student_id }}</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="bg-success rounded-circle p-2 me-3">
+                                                <i class="fas fa-book text-white"></i>
+                                            </div>
+                                            <div>
+                                                <strong>{{ course.name }}</strong>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-info">{{ level.level_name }}</span>
+                                    </td>
+                                    <td>
+                                        <div class="text-center">
+                                            <strong>{{ completed.completion_date.strftime('%Y-%m-%d') if completed.completion_date else 'غير محدد' }}</strong>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        {% if completed.attendance_required %}
+                                        <span class="badge bg-success">نعم</span>
+                                        {% else %}
+                                        <span class="badge bg-secondary">لا</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-success">
+                                            <i class="fas fa-check me-1"></i> مكتمل
+                                        </span>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="6" class="text-center text-muted py-4">
+                                        <i class="fas fa-inbox fa-3x mb-3"></i>
+                                        <br>
+                                        لا توجد مواد مكتملة مسجلة
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- إحصائيات -->
+                    <div class="row mt-4">
+                        <div class="col-md-12">
+                            <div class="card">
+                                <div class="card-header bg-gradient-info text-white">
+                                    <h6 class="mb-0">إحصائيات الإكمال</h6>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row text-center">
+                                        <div class="col-3 mb-3">
+                                            <div class="bg-primary rounded-3 p-3 text-white">
+                                                <h4 class="mb-1">{{ completed_courses|length }}</h4>
+                                                <small>إجمالي المكتمل</small>
+                                            </div>
+                                        </div>
+                                        <div class="col-3 mb-3">
+                                            <div class="bg-success rounded-3 p-3 text-white">
+                                                <h4 class="mb-1">{{ students|length }}</h4>
+                                                <small>إجمالي الطلاب</small>
+                                            </div>
+                                        </div>
+                                        <div class="col-3 mb-3">
+                                            <div class="bg-warning rounded-3 p-3 text-white">
+                                                <h4 class="mb-1">{{ courses|length }}</h4>
+                                                <small>إجمالي المواد</small>
+                                            </div>
+                                        </div>
+                                        <div class="col-3 mb-3">
+                                            <div class="bg-info rounded-3 p-3 text-white">
+                                                <h4 class="mb-1">
+                                                    {% if students and courses %}
+                                                        {{ ((completed_courses|length / (students|length * courses|length)) * 100)|round(1) }}%
+                                                    {% else %}
+                                                        0%
+                                                    {% endif %}
+                                                </h4>
+                                                <small>نسبة الإكمال</small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// كود JavaScript مبسط
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('صفحة المواد المستوفية جاهزة');
+});
+</script>
+
+<style>
+.progress {
+    border-radius: 10px;
+}
+
+.card .card-body .row .col-3 .rounded-3 {
+    transition: transform 0.3s ease;
+}
+
+.card .card-body .row .col-3 .rounded-3:hover {
+    transform: scale(1.05);
+}
+
+.btn-group .btn {
+    border-radius: 5px;
+}
+</style>
+{% endblock %}

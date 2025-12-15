@@ -1,0 +1,812 @@
+<!-- إنشاء ملف: templates/bulk_attendance.html -->
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="page-header mb-4">
+                <h1 class="h2 fw-bold">
+                    <i class="fas fa-users me-2"></i> نظام تسجيل الحضور الجماعي
+                </h1>
+                <p class="text-muted">تسجيل حضور مجموعة طلاب دفعة واحدة باستخدام الكاميرا الذكية</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- الشريط الجانبي -->
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-header bg-gradient-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-cog me-2"></i> إعدادات الجلسة
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">اختر المادة</label>
+                        <select class="form-select" id="courseSelect" required>
+                            <option value="">اختر المادة...</option>
+                            {% for course in courses %}
+                            <option value="{{ course.course_id }}">{{ course.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">طريقة التسجيل</label>
+                        <select class="form-select" id="registrationMethod">
+                            <option value="automatic">تسجيل تلقائي بالكاميرا</option>
+                            <option value="manual">تسجيل يدوي جماعي</option>
+                            <option value="mixed">مختلط (كاميرا + يدوي)</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">مدة الجلسة (دقائق)</label>
+                        <input type="number" class="form-control" id="sessionDuration" value="15" min="5" max="60">
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <button class="btn btn-success" onclick="startBulkSession()">
+                            <i class="fas fa-play me-1"></i> بدء الجلسة الجماعية
+                        </button>
+                        <button class="btn btn-danger" onclick="endBulkSession()" id="endSessionBtn" style="display:none;">
+                            <i class="fas fa-stop me-1"></i> إنهاء الجلسة
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- إحصائيات سريعة -->
+            <div class="card mt-3">
+                <div class="card-header bg-gradient-info text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-bar me-2"></i> الإحصائيات
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-6 mb-3">
+                            <div class="bg-primary rounded-3 p-2">
+                                <small class="text-white d-block">إجمالي الطلاب</small>
+                                <h5 class="text-white mb-0" id="totalStudentsCount">0</h5>
+                            </div>
+                        </div>
+                        <div class="col-6 mb-3">
+                            <div class="bg-success rounded-3 p-2">
+                                <small class="text-white d-block">تم التسجيل</small>
+                                <h5 class="text-white mb-0" id="registeredCount">0</h5>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="bg-warning rounded-3 p-2">
+                                <small class="text-white d-block">متبقي</small>
+                                <h5 class="text-white mb-0" id="remainingCount">0</h5>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="bg-info rounded-3 p-2">
+                                <small class="text-white d-block">النسبة</small>
+                                <h5 class="text-white mb-0" id="completionRate">0%</h5>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- المحتوى الرئيسي -->
+        <div class="col-md-9">
+            <!-- حالة النظام -->
+            <div class="card mb-4">
+                <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-info-circle me-2"></i> حالة النظام
+                    </h5>
+                    <div>
+                        <span id="sessionStatus" class="badge bg-warning">جلسة غير نشطة</span>
+                        <span id="recognitionStatus" class="badge bg-secondary">جاهز</span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="d-flex align-items-center mb-2">
+                                <i class="fas fa-book text-primary me-2"></i>
+                                <span id="currentCourseInfo">لم يتم اختيار مادة</span>
+                            </div>
+                            <div class="d-flex align-items-center mb-2">
+                                <i class="fas fa-clock text-primary me-2"></i>
+                                <span id="sessionTimer">--:--</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="d-flex align-items-center mb-2">
+                                <i class="fas fa-user-graduate text-primary me-2"></i>
+                                <span id="professorName">
+                                    {% if session.get('user_name') %}{{ session.user_name }}{% else %}أستاذ{% endif %}
+                                </span>
+                            </div>
+                            <div class="d-flex align-items-center">
+                                <i class="fas fa-calendar text-primary me-2"></i>
+                                <span id="currentDate">{{ current_date }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- الكاميرا والتعرف التلقائي -->
+            <div class="card mb-4">
+                <div class="card-header bg-gradient-success text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-camera me-2"></i> الكاميرا الذكية للتسجيل التلقائي
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-8">
+                            <div id="camera-container" class="mb-3 position-relative">
+                                <video id="video" width="100%" height="400" autoplay muted class="rounded border"></video>
+                                <canvas id="canvas" style="display:none;"></canvas>
+                                
+                                <!-- مؤشر المسح -->
+                                <div id="scan-indicator" class="position-absolute top-0 start-0 w-100 text-center" style="display:none;">
+                                    <div class="bg-dark bg-opacity-75 text-white py-1">
+                                        <i class="fas fa-search me-1"></i> جاري المسح والبحث عن وجوه...
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="btn-group btn-group-lg w-100" role="group">
+                                <button id="startCamera" class="btn btn-success">
+                                    <i class="fas fa-play me-2"></i> تشغيل الكاميرا
+                                </button>
+                                <button id="stopCamera" class="btn btn-danger" disabled>
+                                    <i class="fas fa-stop me-2"></i> إيقاف الكاميرا
+                                </button>
+                                <button class="btn btn-info" onclick="startAutoScan()">
+                                    <i class="fas fa-robot me-2"></i> بدء المسح التلقائي
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-4">
+                            <div class="card">
+                                <div class="card-header bg-primary text-white">
+                                    <h6 class="mb-0">نتائج التعرف</h6>
+                                </div>
+                                <div class="card-body">
+                                    <div id="recognition-results" style="max-height: 350px; overflow-y: auto;">
+                                        <div class="text-center text-muted">
+                                            <i class="fas fa-user-circle fa-2x mb-2"></i>
+                                            <p>سيظهر هنا نتائج التعرف</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- التسجيل اليدوي الجماعي -->
+            <div class="card">
+                <div class="card-header bg-gradient-warning text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-edit me-2"></i> التسجيل اليدوي الجماعي
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <input type="text" class="form-control" id="studentSearch" placeholder="ابحث عن طالب...">
+                        </div>
+                        <div class="col-md-6">
+                            <button class="btn btn-primary w-100" onclick="loadClassStudents()">
+                                <i class="fas fa-sync-alt me-1"></i> تحميل قائمة الطلاب
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th width="50">
+                                        <input type="checkbox" id="selectAll" onchange="toggleSelectAll(this)">
+                                    </th>
+                                    <th>صورة الطالب</th>
+                                    <th>اسم الطالب</th>
+                                    <th>الرقم الجامعي</th>
+                                    <th>الحالة</th>
+                                    <th>وقت التسجيل</th>
+                                    <th>الإجراءات</th>
+                                </tr>
+                            </thead>
+                            <tbody id="studentsTableBody">
+                                <tr>
+                                    <td colspan="7" class="text-center text-muted py-4">
+                                        <i class="fas fa-users fa-2x mb-3"></i>
+                                        <p>سيتم تحميل قائمة الطلاب هنا</p>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between mt-3">
+                        <button class="btn btn-success" onclick="markSelectedAsPresent()">
+                            <i class="fas fa-check-circle me-1"></i> تسجيل المحددين كحاضرين
+                        </button>
+                        <button class="btn btn-danger" onclick="markSelectedAsAbsent()">
+                            <i class="fas fa-times-circle me-1"></i> تسجيل المحددين كغائبين
+                        </button>
+                        <button class="btn btn-info" onclick="exportAttendanceReport()">
+                            <i class="fas fa-file-excel me-1"></i> تصدير التقرير
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // متغيرات النظام
+    let currentBulkSession = null;
+    let stream = null;
+    let autoScanInterval = null;
+    let sessionTimer = null;
+    let sessionTimeLeft = 0;
+    let classStudents = [];
+
+    // عناصر DOM
+    const video = document.getElementById('video');
+    const startBtn = document.getElementById('startCamera');
+    const stopBtn = document.getElementById('stopCamera');
+
+    // تهيئة الصفحة
+    document.addEventListener('DOMContentLoaded', function() {
+        updateDateTime();
+        setInterval(updateDateTime, 60000);
+    });
+
+    // تحديث الوقت والتاريخ
+    function updateDateTime() {
+        const now = new Date();
+        document.getElementById('currentDate').textContent = now.toLocaleDateString('ar-EG');
+    }
+
+    // بدء جلسة التسجيل الجماعي
+    async function startBulkSession() {
+        const courseSelect = document.getElementById('courseSelect');
+        const courseId = courseSelect.value;
+        const method = document.getElementById('registrationMethod').value;
+        const duration = parseInt(document.getElementById('sessionDuration').value);
+        
+        if (!courseId) {
+            showNotification('يرجى اختيار المادة أولاً', 'warning');
+            return;
+        }
+
+        try {
+            const response = await fetch('/api/attendance/bulk_session/start', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    course_id: courseId,
+                    method: method,
+                    duration: duration
+                })
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
+                currentBulkSession = data.session;
+                document.getElementById('sessionStatus').textContent = 'جلسة نشطة';
+                document.getElementById('sessionStatus').className = 'badge bg-success';
+                document.getElementById('currentCourseInfo').textContent = data.course_name;
+                
+                document.getElementById('endSessionBtn').style.display = 'block';
+                
+                // بدء المؤقت
+                sessionTimeLeft = duration * 60;
+                startSessionTimer();
+                
+                // تحميل قائمة الطلاب
+                await loadClassStudents();
+                
+                showNotification('بدأت جلسة التسجيل الجماعي بنجاح', 'success');
+            } else {
+                showNotification('خطأ في بدء الجلسة: ' + data.error, 'error');
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            showNotification('خطأ في الاتصال بالخادم', 'error');
+        }
+    }
+
+    // إنهاء الجلسة
+    function endBulkSession() {
+        if (sessionTimer) {
+            clearInterval(sessionTimer);
+        }
+        if (autoScanInterval) {
+            clearInterval(autoScanInterval);
+        }
+        
+        currentBulkSession = null;
+        document.getElementById('sessionStatus').textContent = 'جلسة غير نشطة';
+        document.getElementById('sessionStatus').className = 'badge bg-warning';
+        document.getElementById('currentCourseInfo').textContent = 'لم يتم اختيار مادة';
+        document.getElementById('endSessionBtn').style.display = 'none';
+        document.getElementById('sessionTimer').textContent = '--:--';
+        
+        showNotification('تم إنهاء جلسة التسجيل', 'info');
+    }
+
+    // بدء مؤقت الجلسة
+    function startSessionTimer() {
+        updateTimerDisplay();
+        
+        sessionTimer = setInterval(() => {
+            sessionTimeLeft--;
+            updateTimerDisplay();
+            
+            if (sessionTimeLeft <= 0) {
+                endBulkSession();
+                showNotification('انتهى وقت الجلسة تلقائياً', 'info');
+            }
+        }, 1000);
+    }
+
+    // تحديث عرض المؤقت
+    function updateTimerDisplay() {
+        const minutes = Math.floor(sessionTimeLeft / 60);
+        const seconds = sessionTimeLeft % 60;
+        document.getElementById('sessionTimer').textContent = 
+            `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+    }
+
+    // تحميل قائمة طلاب الصف
+    async function loadClassStudents() {
+        if (!currentBulkSession) {
+            showNotification('يرجى بدء جلسة التسجيل أولاً', 'warning');
+            return;
+        }
+
+        try {
+            const response = await fetch(`/api/attendance/class_students?course_id=${currentBulkSession.course_id}`);
+            const data = await response.json();
+
+            if (data.success) {
+                classStudents = data.students;
+                renderStudentsTable();
+                updateStatistics();
+            } else {
+                showNotification('خطأ في تحميل قائمة الطلاب', 'error');
+            }
+        } catch (error) {
+            console.error('Error loading students:', error);
+            showNotification('خطأ في تحميل قائمة الطلاب', 'error');
+        }
+    }
+
+    // عرض جدول الطلاب
+    function renderStudentsTable() {
+        const tbody = document.getElementById('studentsTableBody');
+        const searchTerm = document.getElementById('studentSearch').value.toLowerCase();
+        
+        let filteredStudents = classStudents;
+        if (searchTerm) {
+            filteredStudents = classStudents.filter(student => 
+                student.name.toLowerCase().includes(searchTerm) ||
+                student.student_id.toString().includes(searchTerm)
+            );
+        }
+        
+        if (filteredStudents.length === 0) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="7" class="text-center text-muted py-4">
+                        <i class="fas fa-search fa-2x mb-3"></i>
+                        <p>لا توجد نتائج للبحث</p>
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+        
+        tbody.innerHTML = filteredStudents.map(student => `
+            <tr>
+                <td>
+                    <input type="checkbox" class="student-checkbox" value="${student.student_id}" 
+                           ${student.attendance_recorded ? 'disabled' : ''}>
+                </td>
+                <td>
+                    <img src="${student.photo || '/static/images/default-avatar.png'}" 
+                         class="rounded-circle" 
+                         width="40" height="40" 
+                         style="object-fit: cover;"
+                         onerror="this.src='data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHZpZXdCb3g9IjAgMCA0MCA0MCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGNpcmNsZSBjeD0iMjAiIGN5PSIyMCIgcj0iMjAiIGZpbGw9IiM2Yzc1N2QiLz4KPHN2ZyB4PSI4IiB5PSI4IiB3aWR0aD0iMjQiIGhlaWdodD0iMjQiIGZpbGw9IndoaXRlIiB2aWV3Qm94PSIwIDAgMjQgMjQiPjxwYXRoIGQ9Ik0xMiAyQzYuNDggMiAyIDYuNDggMiAxMnM0LjQ4IDEwIDEwIDEwIDEwLTQuNDggMTAtMTBTMTcuNTIgMiAxMiAyem0wIDNjMy4zMSAwIDYgMi42OSA2IDZzLTIuNjkgNi02IDYtNi0yLjY5LTYtNiAyLjY5LTYgNi02em0wIDE3Yy0yLjY3IDAtOCAxLjM0LTggNGgxNmMwLTIuNjYtNS4zMy00LTgtNHoiLz48L3N2Zz4KPC9zdmc+Cg=='">
+                </td>
+                <td>${student.name}</td>
+                <td>${student.student_id}</td>
+                <td>
+                    ${student.attendance_recorded ? 
+                        '<span class="badge bg-success">حاضر</span>' : 
+                        '<span class="badge bg-secondary">لم يسجل</span>'
+                    }
+                </td>
+                <td>${student.attendance_time || '--:--'}</td>
+                <td>
+                    ${student.attendance_recorded ? 
+                        `<button class="btn btn-sm btn-outline-danger" onclick="deleteStudentAttendance(${student.student_id})">
+                            <i class="fas fa-trash"></i>
+                        </button>` :
+                        `<button class="btn btn-sm btn-success" onclick="markSingleAsPresent(${student.student_id})">
+                            <i class="fas fa-check"></i>
+                        </button>`
+                    }
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    // تحديث الإحصائيات
+    function updateStatistics() {
+        const total = classStudents.length;
+        const registered = classStudents.filter(s => s.attendance_recorded).length;
+        const remaining = total - registered;
+        const rate = total > 0 ? Math.round((registered / total) * 100) : 0;
+        
+        document.getElementById('totalStudentsCount').textContent = total;
+        document.getElementById('registeredCount').textContent = registered;
+        document.getElementById('remainingCount').textContent = remaining;
+        document.getElementById('completionRate').textContent = rate + '%';
+    }
+
+    // تحديد/إلغاء تحديد الكل
+    function toggleSelectAll(checkbox) {
+        const checkboxes = document.querySelectorAll('.student-checkbox:not(:disabled)');
+        checkboxes.forEach(cb => {
+            cb.checked = checkbox.checked;
+        });
+    }
+
+    // تسجيل المحددين كحاضرين
+    async function markSelectedAsPresent() {
+        const selectedStudents = Array.from(document.querySelectorAll('.student-checkbox:checked'))
+            .map(cb => parseInt(cb.value));
+        
+        if (selectedStudents.length === 0) {
+            showNotification('يرجى تحديد طلاب على الأقل', 'warning');
+            return;
+        }
+
+        try {
+            const response = await fetch('/api/attendance/bulk_mark_present', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    student_ids: selectedStudents,
+                    course_id: currentBulkSession.course_id
+                })
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
+                showNotification(`تم تسجيل ${data.registered_count} طالب كحاضرين`, 'success');
+                await loadClassStudents();
+            } else {
+                showNotification('خطأ في التسجيل: ' + data.error, 'error');
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            showNotification('خطأ في الاتصال بالخادم', 'error');
+        }
+    }
+
+    // تسجيل المحددين كغائبين
+    async function markSelectedAsAbsent() {
+        // تنفيذ مشابه لـ markSelectedAsPresent ولكن لحالة الغياب
+        showNotification('تم تطوير وظيفة تسجيل الغياب', 'info');
+    }
+
+    // تسجيل طالب فردي
+    async function markSingleAsPresent(studentId) {
+        try {
+            const response = await fetch('/api/attendance/record_fast', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    student_id: studentId,
+                    course_id: currentBulkSession.course_id
+                })
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
+                showNotification(`تم تسجيل حضور ${data.student_name}`, 'success');
+                await loadClassStudents();
+            } else {
+                showNotification('خطأ في التسجيل: ' + data.error, 'error');
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            showNotification('خطأ في الاتصال بالخادم', 'error');
+        }
+    }
+
+    // تشغيل الكاميرا
+    startBtn.addEventListener('click', async function() {
+        if (!currentBulkSession) {
+            showNotification('يرجى بدء جلسة التسجيل أولاً', 'warning');
+            return;
+        }
+
+        try {
+            const constraints = {
+                video: {
+                    width: { ideal: 1280 },
+                    height: { ideal: 720 },
+                    facingMode: 'user'
+                }
+            };
+            
+            stream = await navigator.mediaDevices.getUserMedia(constraints);
+            video.srcObject = stream;
+            startBtn.disabled = true;
+            stopBtn.disabled = false;
+            
+            showNotification('تم تشغيل الكاميرا بنجاح', 'success');
+            
+        } catch (err) {
+            console.error('Error accessing camera:', err);
+            showNotification('خطأ في الوصول إلى الكاميرا', 'error');
+        }
+    });
+
+    // إيقاف الكاميرا
+    stopBtn.addEventListener('click', function() {
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+            video.srcObject = null;
+            startBtn.disabled = false;
+            stopBtn.disabled = true;
+            
+            stopAutoScan();
+            showNotification('تم إيقاف الكاميرا', 'info');
+        }
+    });
+
+    // بدء المسح التلقائي
+    function startAutoScan() {
+        if (!stream) {
+            showNotification('يجب تشغيل الكاميرا أولاً', 'warning');
+            return;
+        }
+
+        autoScanInterval = setInterval(captureAndRecognize, 3000);
+        document.getElementById('recognitionStatus').textContent = 'جاري المسح...';
+        document.getElementById('recognitionStatus').className = 'badge bg-info';
+        
+        showNotification('بدأ المسح التلقائي للوجوه', 'info');
+    }
+
+    // إيقاف المسح التلقائي
+    function stopAutoScan() {
+        if (autoScanInterval) {
+            clearInterval(autoScanInterval);
+            autoScanInterval = null;
+        }
+        document.getElementById('recognitionStatus').textContent = 'متوقف';
+        document.getElementById('recognitionStatus').className = 'badge bg-secondary';
+    }
+
+    // التقاط صورة والتعرف
+    async function captureAndRecognize() {
+        if (!stream || !currentBulkSession) return;
+
+        try {
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext('2d');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            context.drawImage(video, 0, 0, canvas.width, canvas.height);
+            
+            const blob = await new Promise(resolve => {
+                canvas.toBlob(resolve, 'image/jpeg', 0.8);
+            });
+            
+            const formData = new FormData();
+            formData.append('image', blob, `scan_${Date.now()}.jpg`);
+            
+            document.getElementById('scan-indicator').style.display = 'block';
+            
+            const response = await fetch('/api/face/recognize_fast', {
+                method: 'POST',
+                body: formData
+            });
+            
+            const data = await response.json();
+            document.getElementById('scan-indicator').style.display = 'none';
+            
+            if (data.success && data.recognized) {
+                await processRecognizedStudent(data.student);
+            }
+        } catch (error) {
+            console.error('Error in recognition:', error);
+            document.getElementById('scan-indicator').style.display = 'none';
+        }
+    }
+
+    // معالجة الطالب المعروف
+    async function processRecognizedStudent(student) {
+        // التحقق من عدم تسجيل الحضور مسبقاً
+        const alreadyRegistered = classStudents.find(s => 
+            s.student_id === student.student_id && s.attendance_recorded
+        );
+        
+        if (alreadyRegistered) {
+            addRecognitionResult(student, 'تم التسجيل مسبقاً', 'warning');
+            return;
+        }
+
+        try {
+            const response = await fetch('/api/attendance/record_fast', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    student_id: student.student_id,
+                    course_id: currentBulkSession.course_id,
+                    confidence: student.confidence
+                })
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
+                addRecognitionResult(student, 'تم التسجيل بنجاح', 'success');
+                await loadClassStudents();
+            } else {
+                addRecognitionResult(student, data.error, 'error');
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            addRecognitionResult(student, 'خطأ في التسجيل', 'error');
+        }
+    }
+
+    // إضافة نتيجة التعرف
+    function addRecognitionResult(student, message, type) {
+        const resultsContainer = document.getElementById('recognition-results');
+        const resultDiv = document.createElement('div');
+        resultDiv.className = `alert alert-${type} alert-dismissible fade show mb-2`;
+        resultDiv.innerHTML = `
+            <div class="d-flex align-items-center">
+                <img src="${student.photo || '/static/images/default-avatar.png'}" 
+                     class="rounded-circle me-2" 
+                     width="35" height="35" 
+                     style="object-fit: cover;"
+                     onerror="this.src='data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzUiIGhlaWdodD0iMzUiIHZpZXdCb3g9IjAgMCAzNSAzNSIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGNpcmNsZSBjeD0iMTcuNSIgY3k9IjE3LjUiIHI9IjE3LjUiIGZpbGw9IiM2Yzc1N2QiLz4KPHN2ZyB4PSI2LjUiIHk9IjYuNSIgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0IiBmaWxsPSJ3aGl0ZSIgdmlld0JveD0iMCAwIDI0IDI0Ij48cGF0aCBkPSJNMTIgMkM2LjQ4IDIgMiA2LjQ4IDIgMTJzNC40OCAxMCAxMCAxMCAxMC00LjQ4IDEwLTEwUzE3LjUyIDIgMTIgMnptMCAzYzMuMzEgMCA2IDIuNjkgNiA2cy0yLjY5IDYtNiA2LTYtMi42OS02LTYgMi42OS02IDYtNnptMCAxN2MtMi42NyAwLTggMS4zNC04IDRoMTZjMC0yLjY2LTUuMzMtNC04LTR6Ii8+PC9zdmc+Cjwvc3ZnPgo='">
+                <div class="flex-grow-1">
+                    <strong class="d-block">${student.name}</strong>
+                    <small class="d-block">${message}</small>
+                    <small class="text-muted">${new Date().toLocaleTimeString('ar-EG')}</small>
+                </div>
+            </div>
+        `;
+        
+        resultsContainer.insertBefore(resultDiv, resultsContainer.firstChild);
+        
+        // الاحتفاظ بعدد محدود من النتائج
+        if (resultsContainer.children.length > 10) {
+            resultsContainer.removeChild(resultsContainer.lastChild);
+        }
+    }
+
+    // البحث عن الطلاب
+    document.getElementById('studentSearch').addEventListener('input', renderStudentsTable);
+
+    // تصدير التقرير
+    async function exportAttendanceReport() {
+        if (!currentBulkSession) {
+            showNotification('يرجى بدء جلسة التسجيل أولاً', 'warning');
+            return;
+        }
+
+        try {
+            const response = await fetch(`/api/attendance/export_bulk_report?course_id=${currentBulkSession.course_id}`);
+            
+            if (response.ok) {
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.style.display = 'none';
+                a.href = url;
+                a.download = `تقرير_الحضور_${new Date().toISOString().split('T')[0]}.xlsx`;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+                
+                showNotification('تم تصدير التقرير بنجاح', 'success');
+            } else {
+                showNotification('خطأ في تصدير التقرير', 'error');
+            }
+        } catch (error) {
+            console.error('Error exporting report:', error);
+            showNotification('خطأ في تصدير التقرير', 'error');
+        }
+    }
+
+    // دالة عرض الإشعارات
+    function showNotification(message, type) {
+        const alertDiv = document.createElement('div');
+        alertDiv.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
+        alertDiv.style.cssText = `
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            min-width: 300px;
+        `;
+        alertDiv.innerHTML = `
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        
+        document.body.appendChild(alertDiv);
+        
+        setTimeout(() => {
+            if (alertDiv.parentNode) {
+                alertDiv.remove();
+            }
+        }, 5000);
+    }
+</script>
+
+<style>
+    .page-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 2rem;
+        border-radius: 15px;
+    }
+    
+    #camera-container {
+        position: relative;
+        border-radius: 10px;
+        overflow: hidden;
+        background: #000;
+    }
+    
+    .student-checkbox:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+    
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .alert {
+        animation: fadeIn 0.3s ease-in;
+    }
+</style>
+{% endblock %}

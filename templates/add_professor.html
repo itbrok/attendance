@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إضافة أستاذ جديد - نظام الحضور الذكي</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #4e73df;
+            --secondary-color: #858796;
+            --success-color: #1cc88a;
+            --info-color: #36b9cc;
+            --warning-color: #f6c23e;
+            --danger-color: #e74a3b;
+            --light-color: #f8f9fc;
+            --dark-color: #5a5c69;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f8f9fc;
+            color: #333;
+        }
+        
+        .card {
+            border-radius: 10px;
+            box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.15);
+            border: 1px solid #e3e6f0;
+        }
+        
+        .card-header {
+            background-color: var(--primary-color);
+            color: white;
+            border-radius: 10px 10px 0 0 !important;
+            padding: 1rem 1.5rem;
+        }
+        
+        .form-label {
+            font-weight: 600;
+            color: var(--dark-color);
+            margin-bottom: 0.5rem;
+        }
+        
+        .required::after {
+            content: " *";
+            color: var(--danger-color);
+        }
+        
+        .btn-primary {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+            padding: 0.5rem 2rem;
+            font-weight: 600;
+        }
+        
+        .btn-primary:hover {
+            background-color: #2e59d9;
+            border-color: #2e59d9;
+        }
+        
+        .form-control, .form-select {
+            border-radius: 5px;
+            border: 1px solid #d1d3e2;
+            padding: 0.75rem;
+            transition: all 0.3s;
+        }
+        
+        .form-control:focus, .form-select:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 0.2rem rgba(78, 115, 223, 0.25);
+        }
+        
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+        
+        .loading-spinner {
+            color: white;
+            font-size: 2rem;
+        }
+        
+        .form-section {
+            background-color: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+            margin-bottom: 1.5rem;
+            border-left: 4px solid var(--primary-color);
+        }
+        
+        .section-title {
+            color: var(--primary-color);
+            font-weight: 600;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .alert-custom {
+            border-radius: 8px;
+            border: none;
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+        
+        .info-box {
+            background-color: #e8f4fd;
+            border-left: 4px solid var(--info-color);
+            padding: 1rem;
+            border-radius: 5px;
+            margin-bottom: 1rem;
+        }
+        
+        .info-box i {
+            color: var(--info-color);
+        }
+        
+        @media (max-width: 768px) {
+            .card-body {
+                padding: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- شريط التنقل العلوي -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="#">
+                <i class="fas fa-chalkboard-teacher me-2"></i>
+                نظام الحضور الذكي
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/head/dashboard">
+                            <i class="fas fa-home me-1"></i> الرئيسية
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="/head/add_professor">
+                            <i class="fas fa-user-plus me-1"></i> إضافة أستاذ
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/head/student_management">
+                            <i class="fas fa-users me-1"></i> إدارة الطلاب
+                        </a>
+                    </li>
+                </ul>
+                <div class="d-flex">
+                    <span class="navbar-text text-light me-3">
+                        <i class="fas fa-user-circle me-1"></i> رئيس القسم
+                    </span>
+                    <a href="/logout" class="btn btn-outline-light btn-sm">
+                        <i class="fas fa-sign-out-alt me-1"></i> تسجيل الخروج
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- المحتوى الرئيسي -->
+    <div class="container-fluid py-4">
+        <div class="row justify-content-center">
+            <div class="col-lg-10 col-xl-8">
+                <!-- رسائل التنبيه -->
+                <div id="alert-container"></div>
+
+                <!-- بطاقة إضافة الأستاذ -->
+                <div class="card shadow">
+                    <div class="card-header">
+                        <h4 class="mb-0">
+                            <i class="fas fa-user-plus me-2"></i> إضافة أستاذ جديد
+                        </h4>
+                    </div>
+                    <div class="card-body">
+                        <!-- معلومات توضيحية -->
+                        <div class="info-box">
+                            <i class="fas fa-info-circle me-2"></i>
+                            <strong>معلومات هامة:</strong> 
+                            عند إضافة أستاذ جديد، سيتم إنشاء حساب مستخدم له تلقائياً يمكنه من تسجيل الدخول إلى النظام.
+                        </div>
+
+                        <!-- نموذج إضافة الأستاذ -->
+                        <form id="addProfessorForm">
+                            <!-- القسم 1: معلومات المؤسسة -->
+                            <div class="form-section">
+                                <h5 class="section-title">
+                                    <i class="fas fa-university"></i> معلومات المؤسسة
+                                </h5>
+                                <div class="row g-3">
+                                    <!-- اختيار الكلية -->
+                                    <div class="col-md-6">
+                                        <label for="college_id" class="form-label required">الكلية</label>
+                                        <select class="form-select" id="college_id" name="college_id" required>
+                                            <option value="">-- اختر الكلية --</option>
+                                            <!-- سيتم ملء الكليات عن طريق JavaScript -->
+                                        </select>
+                                        <div class="form-text">اختر الكلية التابع لها القسم</div>
+                                    </div>
+                                    
+                                    <!-- اختيار القسم -->
+                                    <div class="col-md-6">
+                                        <label for="department_id" class="form-label required">القسم</label>
+                                        <select class="form-select" id="department_id" name="department_id" required disabled>
+                                            <option value="">-- اختر القسم --</option>
+                                            <!-- سيتم ملء الأقسام عن طريق JavaScript بعد اختيار الكلية -->
+                                        </select>
+                                        <div class="form-text" id="department-help">اختر الكلية أولاً لتظهر الأقسام</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- القسم 2: المعلومات الأساسية -->
+                            <div class="form-section">
+                                <h5 class="section-title">
+                                    <i class="fas fa-id-card"></i> المعلومات الأساسية
+                                </h5>
+                                <div class="row g-3">
+                                    <!-- الاسم -->
+                                    <div class="col-md-6">
+                                        <label for="name" class="form-label required">الاسم الكامل</label>
+                                        <input type="text" class="form-control" id="name" name="name" 
+                                               placeholder="أدخل الاسم الكامل للأستاذ" required>
+                                    </div>
+                                    
+                                    <!-- البريد الإلكتروني -->
+                                    <div class="col-md-6">
+                                        <label for="email" class="form-label required">البريد الإلكتروني</label>
+                                        <input type="email" class="form-control" id="email" name="email" 
+                                               placeholder="example@university.edu" required>
+                                        <div class="form-text">سيستخدم هذا البريد لتسجيل الدخول</div>
+                                    </div>
+                                    
+                                    <!-- الكود الأكاديمي -->
+                                    <div class="col-md-6">
+                                        <label for="code" class="form-label required">الكود الأكاديمي</label>
+                                        <input type="text" class="form-control" id="code" name="code" 
+                                               placeholder="مثال: PROF001" required>
+                                        <div class="form-text">كود خاص بالأستاذ (يجب أن يكون فريداً)</div>
+                                    </div>
+                                    
+                                    <!-- رقم الهاتف -->
+                                    <div class="col-md-6">
+                                        <label for="phone" class="form-label">رقم الهاتف</label>
+                                        <input type="tel" class="form-control" id="phone" name="phone" 
+                                               placeholder="مثال: 05XXXXXXXX">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- القسم 3: المعلومات الأكاديمية -->
+                            <div class="form-section">
+                                <h5 class="section-title">
+                                    <i class="fas fa-graduation-cap"></i> المعلومات الأكاديمية
+                                </h5>
+                                <div class="row g-3">
+                                    <!-- التخصص -->
+                                    <div class="col-md-6">
+                                        <label for="specialization" class="form-label">التخصص</label>
+                                        <input type="text" class="form-control" id="specialization" name="specialization" 
+                                               placeholder="مثال: علوم الحاسب">
+                                    </div>
+                                    
+                                    <!-- المؤهل العلمي -->
+                                    <div class="col-md-6">
+                                        <label for="qualification" class="form-label">المؤهل العلمي</label>
+                                        <select class="form-select" id="qualification" name="qualification">
+                                            <option value="">-- اختر المؤهل --</option>
+                                            <option value="دكتوراه">دكتوراه</option>
+                                            <option value="ماجستير">ماجستير</option>
+                                            <option value="بكالوريوس">بكالوريوس</option>
+                                            <option value="دبلوم">دبلوم</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- القسم 4: معلومات الحساب -->
+                            <div class="form-section">
+                                <h5 class="section-title">
+                                    <i class="fas fa-key"></i> معلومات الحساب
+                                </h5>
+                                <div class="row g-3">
+                                    <!-- كلمة المرور -->
+                                    <div class="col-md-6">
+                                        <label for="password" class="form-label required">كلمة المرور</label>
+                                        <div class="input-group">
+                                            <input type="password" class="form-control" id="password" name="password" 
+                                                   placeholder="أدخل كلمة المرور" required>
+                                            <button class="btn btn-outline-secondary" type="button" id="togglePassword">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                        </div>
+                                        <div class="form-text">كلمة المرور لحساب الأستاذ في النظام</div>
+                                    </div>
+                                    
+                                    <!-- تأكيد كلمة المرور -->
+                                    <div class="col-md-6">
+                                        <label for="confirm_password" class="form-label required">تأكيد كلمة المرور</label>
+                                        <div class="input-group">
+                                            <input type="password" class="form-control" id="confirm_password" 
+                                                   placeholder="أعد إدخال كلمة المرور" required>
+                                            <button class="btn btn-outline-secondary" type="button" id="toggleConfirmPassword">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                        </div>
+                                        <div class="form-text">يجب أن تتطابق مع كلمة المرور أعلاه</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- أزرار التحكم -->
+                            <div class="d-flex justify-content-between mt-4">
+                                <a href="/head/dashboard" class="btn btn-secondary">
+                                    <i class="fas fa-arrow-right me-1"></i> رجوع
+                                </a>
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-save me-1"></i> حفظ الأستاذ
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- معلومات مساعدة -->
+                <div class="card shadow mt-4">
+                    <div class="card-body">
+                        <h5 class="section-title text-primary">
+                            <i class="fas fa-question-circle"></i> معلومات مساعدة
+                        </h5>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="alert alert-info alert-custom">
+                                    <i class="fas fa-lightbulb me-2"></i>
+                                    <strong>نصائح:</strong>
+                                    <ul class="mt-2 mb-0">
+                                        <li>يجب أن يكون الكود الأكاديمي فريداً لكل أستاذ</li>
+                                        <li>سيستخدم البريد الإلكتروني وكلمة المرور لتسجيل الدخول</li>
+                                        <li>يمكن للأستاذ تغيير كلمة المرور بعد تسجيل الدخول</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="alert alert-warning alert-custom">
+                                    <i class="fas fa-exclamation-triangle me-2"></i>
+                                    <strong>ملاحظات مهمة:</strong>
+                                    <ul class="mt-2 mb-0">
+                                        <li>جميع الحقول ذات العلامة (*) إجبارية</li>
+                                        <li>تأكد من صحة البريد الإلكتروني المدخل</li>
+                                        <li>احفظ كلمة المرور في مكان آمن</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة التحميل -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="text-center">
+            <div class="spinner-border text-light loading-spinner" role="status">
+                <span class="visually-hidden">جاري التحميل...</span>
+            </div>
+            <p class="text-white mt-3">جاري حفظ البيانات، الرجاء الانتظار...</p>
+        </div>
+    </div>
+
+    <!-- Bootstrap & jQuery -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- JavaScript المخصص -->
+    <script>
+        $(document).ready(function() {
+            // تهيئة المتغيرات
+            let colleges = [];
+            let departments = [];
+
+            // جلب الكليات من API
+            function loadColleges() {
+                $.ajax({
+                    url: '/api/colleges',
+                    method: 'GET',
+                    dataType: 'json',
+                    success: function(response) {
+                        if (response.success) {
+                            colleges = response.colleges;
+                            const collegeSelect = $('#college_id');
+                            collegeSelect.empty();
+                            collegeSelect.append('<option value="">-- اختر الكلية --</option>');
+                            
+                            colleges.forEach(college => {
+                                collegeSelect.append(`<option value="${college.college_id}">${college.name}</option>`);
+                            });
+                            
+                            // إذا كان هناك كلية واحدة فقط، حددها تلقائياً
+                            if (colleges.length === 1) {
+                                collegeSelect.val(colleges[0].college_id);
+                                collegeSelect.trigger('change');
+                            }
+                        } else {
+                            showAlert('خطأ في تحميل الكليات', 'danger');
+                        }
+                    },
+                    error: function() {
+                        showAlert('فشل الاتصال بالخادم لتحميل الكليات', 'danger');
+                    }
+                });
+            }
+
+            // جلب الأقسام بناءً على الكلية المختارة
+            function loadDepartments(collegeId) {
+                if (!collegeId) return;
+                
+                $.ajax({
+                    url: `/api/departments/by_college/${collegeId}`,
+                    method: 'GET',
+                    dataType: 'json',
+                    success: function(response) {
+                        if (response.success) {
+                            departments = response.departments;
+                            const deptSelect = $('#department_id');
+                            deptSelect.empty();
+                            deptSelect.append('<option value="">-- اختر القسم --</option>');
+                            
+                            if (departments.length > 0) {
+                                departments.forEach(dept => {
+                                    deptSelect.append(`<option value="${dept.department_id}">${dept.name}</option>`);
+                                });
+                                deptSelect.prop('disabled', false);
+                                $('#department-help').text('اختر القسم التابع للأستاذ').removeClass('text-danger');
+                            } else {
+                                deptSelect.append('<option value="">لا توجد أقسام لهذه الكلية</option>');
+                                deptSelect.prop('disabled', true);
+                                $('#department-help').text('هذه الكلية لا تحتوي على أقسام').addClass('text-danger');
+                            }
+                        } else {
+                            showAlert('خطأ في تحميل الأقسام', 'danger');
+                        }
+                    },
+                    error: function() {
+                        showAlert('فشل الاتصال بالخادم لتحميل الأقسام', 'danger');
+                    }
+                });
+            }
+
+            // عرض رسالة تنبيه
+            function showAlert(message, type = 'info', duration = 5000) {
+                const alertId = 'alert-' + Date.now();
+                const alertHtml = `
+                    <div id="${alertId}" class="alert alert-${type} alert-dismissible fade show alert-custom">
+                        <i class="fas ${type === 'success' ? 'fa-check-circle' : type === 'danger' ? 'fa-exclamation-circle' : 'fa-info-circle'} me-2"></i>
+                        ${message}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                `;
+                
+                $('#alert-container').prepend(alertHtml);
+                
+                if (duration > 0) {
+                    setTimeout(() => {
+                        $(`#${alertId}`).alert('close');
+                    }, duration);
+                }
+            }
+
+            // إظهار/إخفاء كلمة المرور
+            $('#togglePassword').click(function() {
+                const passwordField = $('#password');
+                const icon = $(this).find('i');
+                
+                if (passwordField.attr('type') === 'password') {
+                    passwordField.attr('type', 'text');
+                    icon.removeClass('fa-eye').addClass('fa-eye-slash');
+                } else {
+                    passwordField.attr('type', 'password');
+                    icon.removeClass('fa-eye-slash').addClass('fa-eye');
+                }
+            });
+
+            // إظهار/إخفاء تأكيد كلمة المرور
+            $('#toggleConfirmPassword').click(function() {
+                const confirmField = $('#confirm_password');
+                const icon = $(this).find('i');
+                
+                if (confirmField.attr('type') === 'password') {
+                    confirmField.attr('type', 'text');
+                    icon.removeClass('fa-eye').addClass('fa-eye-slash');
+                } else {
+                    confirmField.attr('type', 'password');
+                    icon.removeClass('fa-eye-slash').addClass('fa-eye');
+                }
+            });
+
+            // التحقق من تطابق كلمتي المرور
+            function validatePasswords() {
+                const password = $('#password').val();
+                const confirmPassword = $('#confirm_password').val();
+                
+                if (password !== confirmPassword) {
+                    showAlert('كلمتا المرور غير متطابقتين', 'danger');
+                    return false;
+                }
+                
+                if (password.length < 6) {
+                    showAlert('كلمة المرور يجب أن تكون 6 أحرف على الأقل', 'danger');
+                    return false;
+                }
+                
+                return true;
+            }
+
+            // إرسال النموذج
+            $('#addProfessorForm').submit(function(e) {
+                e.preventDefault();
+                
+                // التحقق من صحة البيانات
+                if (!validatePasswords()) {
+                    return;
+                }
+
+                // جمع البيانات من النموذج
+                const formData = {
+                    name: $('#name').val(),
+                    email: $('#email').val(),
+                    code: $('#code').val(),
+                    phone: $('#phone').val(),
+                    specialization: $('#specialization').val(),
+                    qualification: $('#qualification').val(),
+                    department_id: $('#department_id').val(),
+                    password: $('#password').val()
+                };
+
+                // التحقق من البيانات المطلوبة
+                if (!formData.college_id) {
+                    showAlert('يرجى اختيار الكلية', 'danger');
+                    return;
+                }
+
+                if (!formData.department_id) {
+                    showAlert('يرجى اختيار القسم', 'danger');
+                    return;
+                }
+
+                // إظهار نافذة التحميل
+                $('#loadingOverlay').fadeIn();
+
+                // إرسال البيانات إلى الخادم
+                $.ajax({
+                    url: '/api/add_professor',
+                    method: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify(formData),
+                    dataType: 'json',
+                    success: function(response) {
+                        $('#loadingOverlay').fadeOut();
+                        
+                        if (response.success) {
+                            showAlert(response.message, 'success');
+                            
+                            // إعادة تعيين النموذج
+                            $('#addProfessorForm')[0].reset();
+                            
+                            // عرض بيانات الأستاذ المضافة
+                            setTimeout(() => {
+                                showAlert(`
+                                    <strong>تم إضافة الأستاذ بنجاح!</strong><br>
+                                    <small>البيانات المسجلة:</small><br>
+                                    - الاسم: ${formData.name}<br>
+                                    - البريد: ${formData.email}<br>
+                                    - الكود: ${formData.code}<br>
+                                    - القسم: ${$('#department_id option:selected').text()}
+                                `, 'success', 8000);
+                            }, 1000);
+                            
+                        } else {
+                            showAlert(response.error, 'danger');
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        $('#loadingOverlay').fadeOut();
+                        
+                        if (xhr.responseJSON && xhr.responseJSON.error) {
+                            showAlert(xhr.responseJSON.error, 'danger');
+                        } else {
+                            showAlert('حدث خطأ أثناء إضافة الأستاذ', 'danger');
+                        }
+                    }
+                });
+            });
+
+            // تغيير الكلية المختارة
+            $('#college_id').change(function() {
+                const collegeId = $(this).val();
+                if (collegeId) {
+                    loadDepartments(collegeId);
+                } else {
+                    $('#department_id').empty().append('<option value="">-- اختر القسم --</option>').prop('disabled', true);
+                    $('#department-help').text('اختر الكلية أولاً لتظهر الأقسام').removeClass('text-danger');
+                }
+            });
+
+            // توليد كلمة مرور عشوائية
+            $('#generatePassword').click(function() {
+                const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*';
+                let password = '';
+                
+                for (let i = 0; i < 10; i++) {
+                    password += chars.charAt(Math.floor(Math.random() * chars.length));
+                }
+                
+                $('#password').val(password);
+                $('#confirm_password').val(password);
+            });
+
+            // تهيئة الصفحة
+            loadColleges();
+
+            // إضافة وظيفة البحث في القوائم المنسدلة
+            $('select').each(function() {
+                $(this).on('keyup', function() {
+                    const value = $(this).val().toLowerCase();
+                    const options = $(this).find('option');
+                    
+                    options.each(function() {
+                        const text = $(this).text().toLowerCase();
+                        if (text.indexOf(value) > -1) {
+                            $(this).show();
+                        } else {
+                            $(this).hide();
+                        }
+                    });
+                });
+            });
+        });
+    </script>
+</body>
+</html>

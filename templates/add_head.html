@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إضافة رئيس قسم جديد</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body {
+            background-color: #f8f9fa;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #2c3e50, #34495e);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        .form-container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 15px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+        
+        .form-control, .form-select {
+            border-radius: 8px;
+            padding: 10px 15px;
+            border: 1px solid #ddd;
+            transition: all 0.3s;
+        }
+        
+        .form-control:focus, .form-select:focus {
+            border-color: #3498db;
+            box-shadow: 0 0 0 0.2rem rgba(52, 152, 219, 0.25);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(52, 152, 219, 0.3);
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(135deg, #95a5a6, #7f8c8d);
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-weight: 600;
+        }
+        
+        .logo {
+            width: 80px;
+            height: 80px;
+            background: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        .logo i {
+            font-size: 40px;
+            color: #2c3e50;
+        }
+        
+        .success-alert {
+            display: none;
+            animation: fadeIn 0.5s;
+        }
+        
+        .error-alert {
+            display: none;
+            animation: fadeIn 0.5s;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .spinner-border {
+            width: 3rem;
+            height: 3rem;
+        }
+        
+        .form-label {
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 8px;
+        }
+        
+        .input-icon {
+            position: relative;
+        }
+        
+        .input-icon i {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #7f8c8d;
+            z-index: 2;
+        }
+        
+        .input-icon .form-control {
+            padding-right: 45px;
+        }
+        
+        .section-title {
+            color: #2c3e50;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+        
+        .card {
+            border: none;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            transition: transform 0.3s;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .card-header {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            color: white;
+            border-radius: 10px 10px 0 0 !important;
+            font-weight: 600;
+        }
+        
+        .card-body {
+            background-color: #f8f9fa;
+        }
+        
+        .info-box {
+            background: #e8f4fc;
+            border-left: 4px solid #3498db;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        
+        .info-box i {
+            color: #3498db;
+            margin-left: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container mt-4">
+        <!-- Header -->
+        <div class="header text-center">
+            <div class="logo">
+                <i class="fas fa-user-tie"></i>
+            </div>
+            <h1><i class="fas fa-user-plus me-2"></i>إضافة رئيس قسم جديد</h1>
+            <p class="lead mb-0">نظام إدارة الحضور الذكي - إدارة المستخدمين</p>
+        </div>
+
+        <!-- Success Alert -->
+        <div class="alert alert-success success-alert">
+            <i class="fas fa-check-circle me-2"></i>
+            <span id="success-message"></span>
+        </div>
+
+        <!-- Error Alert -->
+        <div class="alert alert-danger error-alert">
+            <i class="fas fa-exclamation-circle me-2"></i>
+            <span id="error-message"></span>
+        </div>
+
+        <!-- Loading -->
+        <div class="loading">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">جاري التحميل...</span>
+            </div>
+            <p class="mt-3">جاري المعالجة...</p>
+        </div>
+
+        <!-- Main Form -->
+        <div class="form-container">
+            <h3 class="section-title"><i class="fas fa-info-circle me-2"></i>معلومات رئيس القسم</h3>
+            
+            <form id="addHeadForm">
+                <!-- الكلية -->
+                <div class="mb-4">
+                    <label for="collegeSelect" class="form-label">
+                        <i class="fas fa-university me-2"></i>الكلية
+                    </label>
+                    <div class="input-icon">
+                        <i class="fas fa-school"></i>
+                        <select id="collegeSelect" class="form-select" required>
+                            <option value="">اختر الكلية...</option>
+                        </select>
+                    </div>
+                    <div class="form-text">اختر الكلية التي ينتمي إليها رئيس القسم</div>
+                </div>
+
+                <!-- القسم -->
+                <div class="mb-4">
+                    <label for="departmentSelect" class="form-label">
+                        <i class="fas fa-building me-2"></i>القسم
+                    </label>
+                    <div class="input-icon">
+                        <i class="fas fa-layer-group"></i>
+                        <select id="departmentSelect" class="form-select" required disabled>
+                            <option value="">اختر القسم...</option>
+                        </select>
+                    </div>
+                    <div class="form-text">اختر القسم الذي سيرأسه المستخدم</div>
+                </div>
+
+                <!-- المعلومات الشخصية -->
+                <div class="mb-4">
+                    <label for="headName" class="form-label">
+                        <i class="fas fa-user me-2"></i>اسم رئيس القسم
+                    </label>
+                    <div class="input-icon">
+                        <i class="fas fa-signature"></i>
+                        <input type="text" id="headName" class="form-control" 
+                               placeholder="أدخل الاسم الكامل" required>
+                    </div>
+                    <div class="form-text">أدخل الاسم الكامل لرئيس القسم</div>
+                </div>
+
+                <!-- البريد الإلكتروني -->
+                <div class="mb-4">
+                    <label for="headEmail" class="form-label">
+                        <i class="fas fa-envelope me-2"></i>البريد الإلكتروني
+                    </label>
+                    <div class="input-icon">
+                        <i class="fas fa-at"></i>
+                        <input type="email" id="headEmail" class="form-control" 
+                               placeholder="example@university.edu" required>
+                    </div>
+                    <div class="form-text">أدخل بريد إلكتروني فعال</div>
+                </div>
+
+                <!-- الرمز -->
+                <div class="mb-4">
+                    <label for="headCode" class="form-label">
+                        <i class="fas fa-id-card me-2"></i>الرمز / المعرف
+                    </label>
+                    <div class="input-icon">
+                        <i class="fas fa-hashtag"></i>
+                        <input type="text" id="headCode" class="form-control" 
+                               placeholder="مثال: head001" required>
+                    </div>
+                    <div class="form-text">أدخل رمزاً فريداً لرئيس القسم</div>
+                </div>
+
+                <!-- رقم الهاتف -->
+                <div class="mb-4">
+                    <label for="headPhone" class="form-label">
+                        <i class="fas fa-phone me-2"></i>رقم الهاتف
+                    </label>
+                    <div class="input-icon">
+                        <i class="fas fa-mobile-alt"></i>
+                        <input type="tel" id="headPhone" class="form-control" 
+                               placeholder="+966 5X XXX XXXX">
+                    </div>
+                    <div class="form-text">رقم الهاتف اختياري</div>
+                </div>
+
+                <!-- التخصص -->
+                <div class="mb-4">
+                    <label for="headSpecialization" class="form-label">
+                        <i class="fas fa-graduation-cap me-2"></i>التخصص
+                    </label>
+                    <div class="input-icon">
+                        <i class="fas fa-book"></i>
+                        <input type="text" id="headSpecialization" class="form-control" 
+                               placeholder="التخصص الأكاديمي">
+                    </div>
+                </div>
+
+                <!-- المؤهل -->
+                <div class="mb-4">
+                    <label for="headQualification" class="form-label">
+                        <i class="fas fa-user-graduate me-2"></i>المؤهل العلمي
+                    </label>
+                    <div class="input-icon">
+                        <i class="fas fa-certificate"></i>
+                        <input type="text" id="headQualification" class="form-control" 
+                               placeholder="مثال: دكتوراه، ماجستير">
+                    </div>
+                </div>
+
+                <!-- كلمة المرور -->
+                <div class="mb-4">
+                    <label for="headPassword" class="form-label">
+                        <i class="fas fa-lock me-2"></i>كلمة المرور
+                    </label>
+                    <div class="input-icon">
+                        <i class="fas fa-key"></i>
+                        <input type="password" id="headPassword" class="form-control" 
+                               placeholder="كلمة المرور" required>
+                    </div>
+                    <div class="form-text">كلمة المرور يجب أن تكون قوية وآمنة</div>
+                </div>
+
+                <!-- تأكيد كلمة المرور -->
+                <div class="mb-4">
+                    <label for="confirmPassword" class="form-label">
+                        <i class="fas fa-lock me-2"></i>تأكيد كلمة المرور
+                    </label>
+                    <div class="input-icon">
+                        <i class="fas fa-key"></i>
+                        <input type="password" id="confirmPassword" class="form-control" 
+                               placeholder="تأكيد كلمة المرور" required>
+                    </div>
+                    <div class="form-text" id="passwordMatchText"></div>
+                </div>
+
+                <!-- الأزرار -->
+                <div class="d-flex justify-content-between mt-4">
+                    <button type="button" class="btn btn-secondary" onclick="goBack()">
+                        <i class="fas fa-arrow-right me-2"></i>رجوع
+                    </button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-user-plus me-2"></i>إضافة رئيس القسم
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Information Cards -->
+        <div class="row mt-4">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-lightbulb me-2"></i>نصائح مهمة
+                    </div>
+                    <div class="card-body">
+                        <ul class="list-group list-group-flush">
+                            <li class="list-group-item">
+                                <i class="fas fa-check text-success me-2"></i>
+                                تأكد من صحة البريد الإلكتروني
+                            </li>
+                            <li class="list-group-item">
+                                <i class="fas fa-check text-success me-2"></i>
+                                اختر رمزاً فريداً لا يتكرر
+                            </li>
+                            <li class="list-group-item">
+                                <i class="fas fa-check text-success me-2"></i>
+                                كلمة المرور يجب أن تكون قوية
+                            </li>
+                            <li class="list-group-item">
+                                <i class="fas fa-check text-success me-2"></i>
+                                تأكد من اختيار القسم الصحيح
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-shield-alt me-2"></i>معلومات أمنية
+                    </div>
+                    <div class="card-body">
+                        <div class="info-box">
+                            <i class="fas fa-info-circle"></i>
+                            <strong>سيتم إرسال بيانات الدخول إلى البريد الإلكتروني</strong>
+                            <p class="mb-0 mt-2">تأكد من صحة البريد الإلكتروني المدخل</p>
+                        </div>
+                        <div class="info-box">
+                            <i class="fas fa-user-shield"></i>
+                            <strong>صلاحيات رئيس القسم</strong>
+                            <p class="mb-0 mt-2">يمكنه إدارة جميع العمليات في القسم المحدد</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Heads -->
+        <div class="form-container mt-4">
+            <h3 class="section-title"><i class="fas fa-history me-2"></i>رؤساء الأقسام المضافة حديثاً</h3>
+            <div id="recentHeads" class="text-center">
+                <p class="text-muted">جاري تحميل البيانات...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        // العناصر الأساسية
+        const collegeSelect = document.getElementById('collegeSelect');
+        const departmentSelect = document.getElementById('departmentSelect');
+        const addHeadForm = document.getElementById('addHeadForm');
+        const loading = document.querySelector('.loading');
+        const successAlert = document.querySelector('.success-alert');
+        const errorAlert = document.querySelector('.error-alert');
+        const successMessage = document.getElementById('success-message');
+        const errorMessage = document.getElementById('error-message');
+        const headPassword = document.getElementById('headPassword');
+        const confirmPassword = document.getElementById('confirmPassword');
+        const passwordMatchText = document.getElementById('passwordMatchText');
+
+        // دالة للعودة
+        function goBack() {
+            window.history.back();
+        }
+
+        // تحقق من تطابق كلمات المرور
+        function checkPasswordMatch() {
+            if (headPassword.value && confirmPassword.value) {
+                if (headPassword.value === confirmPassword.value) {
+                    passwordMatchText.innerHTML = '<span class="text-success"><i class="fas fa-check me-1"></i>كلمات المرور متطابقة</span>';
+                    return true;
+                } else {
+                    passwordMatchText.innerHTML = '<span class="text-danger"><i class="fas fa-times me-1"></i>كلمات المرور غير متطابقة</span>';
+                    return false;
+                }
+            }
+            return false;
+        }
+
+        // مستمعون لكلمات المرور
+        headPassword.addEventListener('input', checkPasswordMatch);
+        confirmPassword.addEventListener('input', checkPasswordMatch);
+
+        // جلب الكليات
+        async function loadColleges() {
+            try {
+                const response = await fetch('/api/colleges');
+                const data = await response.json();
+                
+                if (data.success) {
+                    collegeSelect.innerHTML = '<option value="">اختر الكلية...</option>';
+                    data.colleges.forEach(college => {
+                        const option = document.createElement('option');
+                        option.value = college.college_id;
+                        option.textContent = college.name;
+                        collegeSelect.appendChild(option);
+                    });
+                } else {
+                    showError('فشل في تحميل قائمة الكليات');
+                }
+            } catch (error) {
+                console.error('Error loading colleges:', error);
+                showError('حدث خطأ في تحميل الكليات');
+            }
+        }
+
+        // جلب الأقسام بناءً على الكلية المحددة
+        collegeSelect.addEventListener('change', async function() {
+            const collegeId = this.value;
+            
+            if (!collegeId) {
+                departmentSelect.innerHTML = '<option value="">اختر القسم...</option>';
+                departmentSelect.disabled = true;
+                return;
+            }
+            
+            departmentSelect.disabled = false;
+            departmentSelect.innerHTML = '<option value="">جاري تحميل الأقسام...</option>';
+            
+            try {
+                const response = await fetch(`/api/departments/by_college/${collegeId}`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    departmentSelect.innerHTML = '<option value="">اختر القسم...</option>';
+                    if (data.departments && data.departments.length > 0) {
+                        data.departments.forEach(dept => {
+                            const option = document.createElement('option');
+                            option.value = dept.department_id;
+                            option.textContent = dept.name;
+                            departmentSelect.appendChild(option);
+                        });
+                    } else {
+                        departmentSelect.innerHTML = '<option value="">لا توجد أقسام في هذه الكلية</option>';
+                    }
+                } else {
+                    departmentSelect.innerHTML = '<option value="">فشل في تحميل الأقسام</option>';
+                }
+            } catch (error) {
+                console.error('Error loading departments:', error);
+                departmentSelect.innerHTML = '<option value="">حدث خطأ في تحميل الأقسام</option>';
+            }
+        });
+
+        // عرض رسالة نجاح
+        function showSuccess(message) {
+            successMessage.textContent = message;
+            successAlert.style.display = 'block';
+            errorAlert.style.display = 'none';
+            
+            // إخفاء الرسالة بعد 5 ثواني
+            setTimeout(() => {
+                successAlert.style.display = 'none';
+            }, 5000);
+        }
+
+        // عرض رسالة خطأ
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorAlert.style.display = 'block';
+            successAlert.style.display = 'none';
+            
+            // إخفاء الرسالة بعد 5 ثواني
+            setTimeout(() => {
+                errorAlert.style.display = 'none';
+            }, 5000);
+        }
+
+        // إظهار/إخفاء التحميل
+        function showLoading(show) {
+            loading.style.display = show ? 'block' : 'none';
+        }
+
+        // جلب رؤساء الأقسام المضافة حديثاً
+        async function loadRecentHeads() {
+            try {
+                const response = await fetch('/api/users?type=department_head&limit=5');
+                const data = await response.json();
+                
+                const recentHeadsDiv = document.getElementById('recentHeads');
+                
+                if (data.success && data.users && data.users.length > 0) {
+                    let html = '<div class="table-responsive"><table class="table table-hover"><thead><tr>';
+                    html += '<th>الاسم</th><th>البريد</th><th>القسم</th><th>تاريخ الإضافة</th></tr></thead><tbody>';
+                    
+                    data.users.forEach(user => {
+                        html += `<tr>
+                            <td>${user.real_name || user.username}</td>
+                            <td>${user.email}</td>
+                            <td>${user.department_name || 'غير محدد'}</td>
+                            <td>${new Date(user.created_at).toLocaleDateString('ar-EG')}</td>
+                        </tr>`;
+                    });
+                    
+                    html += '</tbody></table></div>';
+                    recentHeadsDiv.innerHTML = html;
+                } else {
+                    recentHeadsDiv.innerHTML = '<p class="text-muted">لا توجد بيانات لعرضها</p>';
+                }
+            } catch (error) {
+                console.error('Error loading recent heads:', error);
+                document.getElementById('recentHeads').innerHTML = '<p class="text-danger">فشل في تحميل البيانات</p>';
+            }
+        }
+
+        // معالجة إرسال النموذج
+        addHeadForm.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            // التحقق من تطابق كلمات المرور
+            if (!checkPasswordMatch()) {
+                showError('كلمات المرور غير متطابقة');
+                return;
+            }
+            
+            // جمع البيانات
+            const formData = {
+                name: document.getElementById('headName').value.trim(),
+                email: document.getElementById('headEmail').value.trim(),
+                code: document.getElementById('headCode').value.trim(),
+                phone: document.getElementById('headPhone').value.trim() || null,
+                specialization: document.getElementById('headSpecialization').value.trim() || null,
+                qualification: document.getElementById('headQualification').value.trim() || null,
+                department_id: departmentSelect.value,
+                password: headPassword.value
+            };
+            
+            // التحقق من البيانات المطلوبة
+            if (!formData.name || !formData.email || !formData.code || !formData.department_id || !formData.password) {
+                showError('جميع الحقول المطلوبة يجب ملؤها');
+                return;
+            }
+            
+            // التحقق من صحة البريد الإلكتروني
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailRegex.test(formData.email)) {
+                showError('البريد الإلكتروني غير صالح');
+                return;
+            }
+            
+            // إظهار التحميل
+            showLoading(true);
+            
+            try {
+                const response = await fetch('/api/head/add', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(formData)
+                });
+                
+                const result = await response.json();
+                showLoading(false);
+                
+                if (result.success) {
+                    showSuccess(result.message || 'تم إضافة رئيس القسم بنجاح!');
+                    
+                    // إعادة تعيين النموذج
+                    addHeadForm.reset();
+                    departmentSelect.innerHTML = '<option value="">اختر القسم...</option>';
+                    departmentSelect.disabled = true;
+                    
+                    // تحديث قائمة رؤساء الأقسام
+                    loadRecentHeads();
+                    
+                    // إعادة تحميل الكليات (في حالة إضافة كلية جديدة)
+                    loadColleges();
+                } else {
+                    showError(result.error || 'حدث خطأ أثناء إضافة رئيس القسم');
+                }
+            } catch (error) {
+                showLoading(false);
+                console.error('Error adding head:', error);
+                showError('حدث خطأ في الاتصال بالخادم');
+            }
+        });
+
+        // تهيئة الصفحة عند التحميل
+        document.addEventListener('DOMContentLoaded', function() {
+            // تحميل الكليات
+            loadColleges();
+            
+            // تحميل رؤساء الأقسام الحديثين
+            loadRecentHeads();
+            
+            // تحميل الأقسام إذا كان هناك كلية محددة مسبقاً
+            if (collegeSelect.value) {
+                collegeSelect.dispatchEvent(new Event('change'));
+            }
+        });
+
+        // API لرؤساء الأقسام (يجب إضافتها إلى app.py)
+        // @app.route('/api/head/add', methods=['POST'])
+        // def api_add_head():
+        //     """إضافة رئيس قسم جديد"""
+        //     try:
+        //         if 'user_id' not in session or session['user_type'] != 'registration':
+        //             return jsonify({'success': False, 'error': 'غير مصرح'})
+        //         
+        //         data = request.get_json()
+        //         
+        //         # التحقق من البيانات المطلوبة
+        //         required_fields = ['name', 'email', 'code', 'department_id', 'password']
+        //         for field in required_fields:
+        //             if not data.get(field):
+        //                 return jsonify({'success': False, 'error': f'حقل {field} مطلوب'})
+        //         
+        //         # التحقق من البريد الإلكتروني المكرر
+        //         existing_user = User.query.filter_by(email=data['email']).first()
+        //         if existing_user:
+        //             return jsonify({'success': False, 'error': 'البريد الإلكتروني مسجل مسبقاً'})
+        //         
+        //         # التحقق من الكود المكرر
+        //         existing_code = User.query.filter_by(username=data['code']).first()
+        //         if existing_code:
+        //             return jsonify({'success': False, 'error': 'الرمز مسجل مسبقاً'})
+        //         
+        //         # التحقق من وجود القسم
+        //         department = db.session.get(Department, data['department_id'])
+        //         if not department:
+        //             return jsonify({'success': False, 'error': 'القسم غير موجود'})
+        //         
+        //         # إنشاء المستخدم كرئيس قسم
+        //         user = User(
+        //             username=data['code'],
+        //             email=data['email'],
+        //             password=generate_password_hash(data['password']),
+        //             user_type='department_head',
+        //             department_id=data['department_id'],
+        //             active=True
+        //         )
+        //         
+        //         db.session.add(user)
+        //         db.session.commit()
+        //         
+        //         return jsonify({
+        //             'success': True,
+        //             'message': f'تم إضافة رئيس القسم {data["name"]} بنجاح',
+        //             'user_id': user.user_id
+        //         })
+        //         
+        //     except Exception as e:
+        //         db.session.rollback()
+        //         return jsonify({'success': False, 'error': str(e)})
+
+        // API لجلب رؤساء الأقسام
+        // @app.route('/api/users')
+        // def api_get_users():
+        //     """جلب قائمة المستخدمين مع فلتر حسب النوع"""
+        //     try:
+        //         user_type = request.args.get('type')
+        //         limit = request.args.get('limit')
+        //         
+        //         query = User.query
+        //         
+        //         if user_type:
+        //             query = query.filter_by(user_type=user_type)
+        //         
+        //         if limit:
+        //             query = query.limit(int(limit))
+        //         
+        //         users = query.order_by(User.created_at.desc()).all()
+        //         
+        //         users_data = []
+        //         for user in users:
+        //             user_data = {
+        //                 'user_id': user.user_id,
+        //                 'username': user.username,
+        //                 'email': user.email,
+        //                 'user_type': user.user_type,
+        //                 'created_at': user.created_at.isoformat() if user.created_at else None
+        //             }
+        //             
+        //             if user.department_id:
+        //                 department = db.session.get(Department, user.department_id)
+        //                 if department:
+        //                     user_data['department_name'] = department.name
+        //             
+        //             users_data.append(user_data)
+        //         
+        //         return jsonify({'success': True, 'users': users_data})
+        //         
+        //     except Exception as e:
+        //         return jsonify({'success': False, 'error': str(e)})
+    </script>
+</body>
+</html>

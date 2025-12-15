@@ -1,0 +1,783 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-gradient-danger text-white">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h4 class="mb-0">
+                            <i class="fas fa-user-times me-2"></i> إدارة الغيابات - النسخة المحسنة
+                        </h4>
+                        <div class="badge bg-light text-dark">
+                            <i class="fas fa-sync-alt me-1"></i> تحديث تلقائي
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <!-- فلترة البيانات -->
+                    <div class="row mb-4">
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold">من تاريخ:</label>
+                            <input type="date" class="form-control" id="fromDate">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold">إلى تاريخ:</label>
+                            <input type="date" class="form-control" id="toDate">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold">القسم:</label>
+                            <select class="form-select" id="departmentFilter">
+                                <option value="">جميع الأقسام</option>
+                                {% for department in departments %}
+                                <option value="{{ department.department_id }}">{{ department.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold">حالة الغياب:</label>
+                            <select class="form-select" id="statusFilter">
+                                <option value="all">جميع الحالات</option>
+                                <option value="excused">معذور فقط</option>
+                                <option value="unexcused">غير معذور فقط</option>
+                                <option value="auto">تلقائي فقط</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold">الطالب:</label>
+                            <select class="form-select" id="studentFilter">
+                                <option value="">جميع الطلاب</option>
+                                {% for student in students %}
+                                <option value="{{ student.student_id }}">{{ student.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold">المادة:</label>
+                            <select class="form-select" id="courseFilter">
+                                <option value="">جميع المواد</option>
+                                {% for course in courses %}
+                                <option value="{{ course.course_id }}">{{ course.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold">&nbsp;</label>
+                            <button class="btn btn-primary w-100" onclick="filterAbsences()">
+                                <i class="fas fa-filter me-2"></i> تصفية البيانات
+                            </button>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold">&nbsp;</label>
+                            <button class="btn btn-outline-secondary w-100" onclick="resetFilters()">
+                                <i class="fas fa-redo me-2"></i> إعادة التعيين
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- أزرار الإجراءات السريعة -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <div class="d-flex flex-wrap gap-2">
+                                <button class="btn btn-success" id="exportExcelBtn">
+                                    <i class="fas fa-file-excel me-2"></i> تصدير إلى Excel
+                                </button>
+                                <button class="btn btn-warning" id="generateAutoAbsencesBtn">
+                                    <i class="fas fa-robot me-2"></i> توليد غيابات تلقائية
+                                </button>
+                                <button class="btn btn-info" id="showAutoReportBtn">
+                                    <i class="fas fa-chart-bar me-2"></i> تقرير اليوم التلقائي
+                                </button>
+                                <button class="btn btn-danger" id="deleteAutoAbsencesBtn">
+                                    <i class="fas fa-trash me-2"></i> حذف التلقائية اليوم
+                                </button>
+                                <button class="btn btn-outline-primary" onclick="loadInitialData()">
+                                    <i class="fas fa-sync-alt me-2"></i> تحديث البيانات
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- إحصائيات -->
+                    <div class="row mb-4" id="statisticsSection">
+                        <div class="col-md-3">
+                            <div class="card bg-light">
+                                <div class="card-body text-center">
+                                    <h6 class="card-title text-muted">إجمالي الغيابات</h6>
+                                    <h3 class="text-primary" id="totalAbsences">0</h3>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card bg-success text-white">
+                                <div class="card-body text-center">
+                                    <h6 class="card-title">معذور</h6>
+                                    <h3 id="excusedAbsences">0</h3>
+                                    <small id="excusedPercentage">0%</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card bg-danger text-white">
+                                <div class="card-body text-center">
+                                    <h6 class="card-title">غير معذور</h6>
+                                    <h3 id="unexcusedAbsences">0</h3>
+                                    <small id="unexcusedPercentage">0%</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card bg-info text-white">
+                                <div class="card-body text-center">
+                                    <h6 class="card-title">تلقائي</h6>
+                                    <h3 id="autoAbsences">0</h3>
+                                    <small id="autoPercentage">0%</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- جدول الغيابات -->
+                    <div class="table-responsive">
+                        <table class="table table-hover table-striped">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>اسم الطالب</th>
+                                    <th>رقم القيد</th>
+                                    <th>المادة</th>
+                                    <th>القسم</th>
+                                    <th>تاريخ الغياب</th>
+                                    <th>الحالة</th>
+                                    <th>سبب الغياب</th>
+                                    <th>الإجراءات</th>
+                                </tr>
+                            </thead>
+                            <tbody id="absencesTableBody">
+                                <!-- سيتم ملؤه بواسطة JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- رسالة عدم وجود بيانات -->
+                    <div id="noDataMessage" class="text-center text-muted py-4" style="display: none;">
+                        <i class="fas fa-inbox fa-3x mb-3"></i>
+                        <br>
+                        لا توجد بيانات غيابات للعرض
+                        <br>
+                        <small>جرب تغيير معايير البحث أو أضف بيانات غيابات جديدة</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// =============================================
+// دوال إدارة الغيابات التلقائية
+// =============================================
+
+// إظهار رسائل النجاح
+function showSuccessMessage(message) {
+    const alertDiv = document.createElement('div');
+    alertDiv.className = 'alert alert-success alert-dismissible fade show position-fixed top-0 end-0 m-3';
+    alertDiv.style.zIndex = '9999';
+    alertDiv.innerHTML = `
+        <strong>نجاح!</strong> ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    document.body.appendChild(alertDiv);
+    
+    setTimeout(() => {
+        if (alertDiv.parentNode) {
+            alertDiv.parentNode.removeChild(alertDiv);
+        }
+    }, 3000);
+}
+
+// إظهار رسائل الخطأ
+function showErrorMessage(message) {
+    const alertDiv = document.createElement('div');
+    alertDiv.className = 'alert alert-danger alert-dismissible fade show position-fixed top-0 end-0 m-3';
+    alertDiv.style.zIndex = '9999';
+    alertDiv.innerHTML = `
+        <strong>خطأ!</strong> ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    document.body.appendChild(alertDiv);
+    
+    setTimeout(() => {
+        if (alertDiv.parentNode) {
+            alertDiv.parentNode.removeChild(alertDiv);
+        }
+    }, 5000);
+}
+
+// دالة تصفية البيانات
+async function filterAbsences() {
+    const fromDate = document.getElementById('fromDate').value;
+    const toDate = document.getElementById('toDate').value;
+    const department = document.getElementById('departmentFilter').value;
+    const student = document.getElementById('studentFilter').value;
+    const course = document.getElementById('courseFilter').value;
+    const status = document.getElementById('statusFilter').value;
+    
+    if (!fromDate || !toDate) {
+        showErrorMessage('يرجى اختيار تاريخ البداية والنهاية');
+        return;
+    }
+    
+    try {
+        showSuccessMessage('جارٍ تصفية البيانات...');
+        
+        const response = await fetch('/api/absences/filter_enhanced', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                from_date: fromDate,
+                to_date: toDate,
+                department_id: department || null,
+                student_id: student || null,
+                course_id: course || null,
+                status: status
+            })
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            updateAbsencesTable(result.data);
+            updateStatistics(result);
+            showSuccessMessage(`تم تصفية ${result.total} سجل`);
+        } else {
+            showErrorMessage('خطأ في تصفية البيانات: ' + result.error);
+        }
+    } catch (error) {
+        console.error('خطأ في التصفية:', error);
+        showErrorMessage('خطأ في الاتصال: ' + error.message);
+    }
+}
+
+// دالة تحديث الجدول
+function updateAbsencesTable(data) {
+    const tbody = document.getElementById('absencesTableBody');
+    const noDataMessage = document.getElementById('noDataMessage');
+    
+    if (!tbody) {
+        console.error('لم يتم العثور على الجدول!');
+        return;
+    }
+    
+    tbody.innerHTML = '';
+    
+    if (!data || data.length === 0) {
+        tbody.style.display = 'none';
+        noDataMessage.style.display = 'block';
+        return;
+    }
+    
+    tbody.style.display = 'table-row-group';
+    noDataMessage.style.display = 'none';
+    
+    data.forEach((item) => {
+        const row = document.createElement('tr');
+        row.setAttribute('data-absence-id', item.absence_id);
+        
+        const statusBadge = item.status === 'معذور' ? 
+            '<span class="badge bg-success"><i class="fas fa-check me-1"></i> معذور</span>' :
+            '<span class="badge bg-danger"><i class="fas fa-times me-1"></i> غير معذور</span>';
+        
+        // تحديد نوع الغياب
+        let typeBadge = '';
+        if (item.absence_type && item.absence_type === 'تلقائي') {
+            typeBadge = '<span class="badge bg-warning ms-1"><i class="fas fa-robot"></i></span>';
+        }
+        
+        row.innerHTML = `
+            <td>
+                <div class="d-flex align-items-center">
+                    <div class="rounded-circle bg-primary d-flex align-items-center justify-content-center me-3" style="width: 40px; height: 40px;">
+                        <i class="fas fa-user text-white"></i>
+                    </div>
+                    <div>
+                        <strong>${item.student_name}</strong>
+                    </div>
+                </div>
+            </td>
+            <td>${item.student_id}</td>
+            <td>
+                <span class="badge bg-primary">${item.course_name}</span>
+            </td>
+            <td>${item.department}</td>
+            <td>
+                <div class="text-center">
+                    <strong>${item.absence_date}</strong>
+                </div>
+            </td>
+            <td>
+                ${statusBadge} ${typeBadge}
+            </td>
+            <td>${item.excuse_reason || '-'}</td>
+            <td>
+                <div class="btn-group btn-group-sm">
+                    <button class="btn btn-outline-primary" onclick="editAbsence(${item.absence_id})" title="تعديل السبب">
+                        <i class="fas fa-edit"></i>
+                    </button>
+                    <button class="btn btn-outline-danger" onclick="deleteAbsence(${item.absence_id})" title="حذف">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            </td>
+        `;
+        
+        tbody.appendChild(row);
+    });
+}
+
+// تحديث الإحصائيات
+function updateStatistics(result) {
+    if (!result) return;
+    
+    document.getElementById('totalAbsences').textContent = result.total || 0;
+    document.getElementById('excusedAbsences').textContent = result.excused || 0;
+    document.getElementById('unexcusedAbsences').textContent = result.unexcused || 0;
+    
+    // حساب النسب المئوية
+    const total = result.total || 1;
+    const excusedPercentage = Math.round(((result.excused || 0) / total) * 100);
+    const unexcusedPercentage = Math.round(((result.unexcused || 0) / total) * 100);
+    
+    document.getElementById('excusedPercentage').textContent = `${excusedPercentage}%`;
+    document.getElementById('unexcusedPercentage').textContent = `${unexcusedPercentage}%`;
+    
+    // حساب الغيابات التلقائية
+    const autoAbsences = result.data ? result.data.filter(item => 
+        item.excuse_reason && item.excuse_reason.includes('تلقائي')
+    ).length : 0;
+    
+    document.getElementById('autoAbsences').textContent = autoAbsences;
+    const autoPercentage = Math.round((autoAbsences / total) * 100);
+    document.getElementById('autoPercentage').textContent = `${autoPercentage}%`;
+}
+
+// إعادة تعيين الفلاتر
+function resetFilters() {
+    const today = new Date();
+    const thirtyDaysAgo = new Date();
+    thirtyDaysAgo.setDate(today.getDate() - 30);
+    
+    document.getElementById('fromDate').valueAsDate = thirtyDaysAgo;
+    document.getElementById('toDate').valueAsDate = today;
+    document.getElementById('departmentFilter').value = '';
+    document.getElementById('studentFilter').value = '';
+    document.getElementById('courseFilter').value = '';
+    document.getElementById('statusFilter').value = 'all';
+    
+    filterAbsences();
+}
+
+// توليد الغيابات التلقائية
+async function generateAutoAbsences() {
+    if (!confirm('هل تريد توليد الغيابات التلقائية للطلاب الذين لم يحضروا ولم يطلبوا إجازة اليوم؟')) {
+        return;
+    }
+    
+    try {
+        showSuccessMessage('جارٍ توليد الغيابات التلقائية...');
+        const response = await fetch('/api/absences/generate_auto', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            showSuccessMessage(result.message);
+            
+            // تحديث الجدول بعد 2 ثانية
+            setTimeout(() => {
+                filterAbsences();
+            }, 2000);
+        } else {
+            showErrorMessage('خطأ في توليد الغيابات: ' + result.error);
+        }
+    } catch (error) {
+        showErrorMessage('خطأ في الاتصال: ' + error.message);
+    }
+}
+
+// عرض تقرير الغيابات التلقائية ليوم اليوم
+async function showAutoAbsencesReport() {
+    try {
+        showSuccessMessage('جارٍ تحميل تقرير الغيابات التلقائية...');
+        const response = await fetch('/api/absences/todays_auto_report', {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            showReportModal(result);
+        } else {
+            showErrorMessage('خطأ في جلب التقرير: ' + result.error);
+        }
+    } catch (error) {
+        showErrorMessage('خطأ في الاتصال: ' + error.message);
+    }
+}
+
+// عرض نافذة التقرير
+function showReportModal(reportData) {
+    let reportHTML = `
+        <div class="report-container">
+            <h4 class="text-center mb-4">تقرير الغيابات التلقائية ليوم ${reportData.date}</h4>
+            
+            <div class="card bg-warning mb-4">
+                <div class="card-body text-center">
+                    <h5 class="card-title">إجمالي الغيابات التلقائية</h5>
+                    <h2 class="display-4">${reportData.total_absences}</h2>
+                </div>
+            </div>
+    `;
+    
+    if (reportData.absences && reportData.absences.length > 0) {
+        reportHTML += `
+            <h5>تفاصيل الغيابات التلقائية:</h5>
+            <div class="table-responsive">
+                <table class="table table-striped table-bordered">
+                    <thead class="table-warning">
+                        <tr>
+                            <th>اسم الطالب</th>
+                            <th>رقم القيد</th>
+                            <th>المادة</th>
+                            <th>القسم</th>
+                            <th>سبب الغياب</th>
+                            <th>وقت التسجيل</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+        `;
+        
+        reportData.absences.forEach(absence => {
+            reportHTML += `
+                <tr>
+                    <td>${absence.student_name}</td>
+                    <td>${absence.student_id}</td>
+                    <td>${absence.course_name}</td>
+                    <td>${absence.department}</td>
+                    <td>${absence.excuse_reason}</td>
+                    <td>${absence.created_at}</td>
+                </tr>
+            `;
+        });
+        
+        reportHTML += `
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="alert alert-info mt-3">
+                <i class="fas fa-info-circle me-2"></i>
+                <strong>ملاحظة:</strong> هذه الغيابات تم إنشاؤها تلقائياً لأن الطلاب لم يسجلوا حضوراً ولم يطلبوا إجازة.
+            </div>
+        `;
+    } else {
+        reportHTML += `
+            <div class="alert alert-success text-center">
+                <i class="fas fa-check-circle fa-3x mb-3"></i>
+                <br>
+                لا توجد غيابات تلقائية ليوم اليوم
+                <br>
+                <small>جميع الطلاب إما حاضروا أو لديهم إجازة</small>
+            </div>
+        `;
+    }
+    
+    reportHTML += '</div>';
+    
+    // إنشاء نافذة منبثقة
+    const modal = document.createElement('div');
+    modal.className = 'modal fade';
+    modal.id = 'reportModal';
+    modal.tabIndex = -1;
+    modal.innerHTML = `
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header bg-warning text-dark">
+                    <h5 class="modal-title">
+                        <i class="fas fa-robot me-2"></i>تقرير الغيابات التلقائية
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    ${reportHTML}
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إغلاق</button>
+                    <button type="button" class="btn btn-primary" onclick="printReport()">
+                        <i class="fas fa-print me-2"></i>طباعة
+                    </button>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    document.body.appendChild(modal);
+    
+    const modalInstance = new bootstrap.Modal(modal);
+    modalInstance.show();
+    
+    modal.addEventListener('hidden.bs.modal', function () {
+        document.body.removeChild(modal);
+    });
+}
+
+// طباعة التقرير
+function printReport() {
+    const printWindow = window.open('', '_blank');
+    const modalContent = document.querySelector('#reportModal .modal-body').innerHTML;
+    
+    printWindow.document.write(`
+        <!DOCTYPE html>
+        <html dir="rtl">
+        <head>
+            <meta charset="UTF-8">
+            <title>تقرير الغيابات التلقائية</title>
+            <style>
+                body { font-family: Arial, sans-serif; margin: 20px; direction: rtl; }
+                .header { text-align: center; margin-bottom: 30px; border-bottom: 2px solid #333; padding-bottom: 20px; }
+                .table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+                .table th, .table td { border: 1px solid #ddd; padding: 8px; text-align: right; }
+                .table th { background-color: #f2f2f2; }
+                .alert { padding: 15px; border-radius: 5px; margin-bottom: 20px; }
+                .alert-info { background-color: #d1ecf1; border: 1px solid #bee5eb; }
+                .alert-success { background-color: #d4edda; border: 1px solid #c3e6cb; }
+                @media print {
+                    body { margin: 0; }
+                    .header { border-bottom: 2px solid #000; }
+                }
+            </style>
+        </head>
+        <body>
+            ${modalContent}
+        </body>
+        </html>
+    `);
+    
+    printWindow.document.close();
+    printWindow.print();
+}
+
+// تعديل سبب الغياب
+async function editAbsence(absenceId) {
+    const row = document.querySelector(`tr[data-absence-id="${absenceId}"]`);
+    if (!row) return;
+    
+    const currentReason = row.querySelector('td:nth-child(7)').textContent;
+    const isExcused = row.querySelector('.badge').classList.contains('bg-success');
+    
+    const newReason = prompt('يرجى إدخال سبب الغياب الجديد:', currentReason === '-' ? '' : currentReason);
+    if (newReason === null) return; // تم إلغاء الأمر
+    
+    const hasExcuse = confirm('هل الغياب معذور؟');
+    
+    try {
+        const response = await fetch(`/api/absences/update_excuse/${absenceId}`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                has_excuse: hasExcuse,
+                excuse_reason: newReason
+            })
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            showSuccessMessage(result.message);
+            
+            // تحديث الصف في الجدول
+            const statusCell = row.querySelector('td:nth-child(6)');
+            const reasonCell = row.querySelector('td:nth-child(7)');
+            
+            if (statusCell && reasonCell) {
+                if (hasExcuse) {
+                    statusCell.innerHTML = '<span class="badge bg-success"><i class="fas fa-check me-1"></i> معذور</span>';
+                } else {
+                    statusCell.innerHTML = '<span class="badge bg-danger"><i class="fas fa-times me-1"></i> غير معذور</span>';
+                }
+                reasonCell.textContent = newReason;
+            }
+        } else {
+            showErrorMessage('خطأ في تحديث السبب: ' + result.error);
+        }
+    } catch (error) {
+        showErrorMessage('خطأ في الاتصال: ' + error.message);
+    }
+}
+
+// حذف غياب
+async function deleteAbsence(absenceId) {
+    if (!confirm('هل أنت متأكد من حذف هذا الغياب؟')) {
+        return;
+    }
+    
+    try {
+        const response = await fetch(`/api/absences/${absenceId}`, {
+            method: 'DELETE',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            showSuccessMessage(result.message);
+            
+            // إزالة الصف من الجدول
+            const row = document.querySelector(`tr[data-absence-id="${absenceId}"]`);
+            if (row) {
+                row.remove();
+            }
+        } else {
+            showErrorMessage('خطأ في الحذف: ' + result.error);
+        }
+    } catch (error) {
+        showErrorMessage('خطأ في الاتصال: ' + error.message);
+    }
+}
+
+// دالة تصدير إلى Excel
+async function exportToExcel() {
+    const fromDate = document.getElementById('fromDate').value;
+    const toDate = document.getElementById('toDate').value;
+    const department = document.getElementById('departmentFilter').value;
+    
+    if (!fromDate || !toDate) {
+        showErrorMessage('يرجى اختيار تاريخ البداية والنهاية');
+        return;
+    }
+    
+    try {
+        showSuccessMessage('جارٍ تصدير البيانات...');
+        
+        const response = await fetch('/api/absences/export_excel', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                from_date: fromDate,
+                to_date: toDate,
+                department_id: department || null
+            })
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            showSuccessMessage(result.message);
+            if (result.download_url) {
+                window.open(result.download_url, '_blank');
+            }
+        } else {
+            showErrorMessage('خطأ في التصدير: ' + result.error);
+        }
+    } catch (error) {
+        showErrorMessage('خطأ في الاتصال: ' + error.message);
+    }
+}
+
+// حذف الغيابات التلقائية ليوم اليوم
+async function deleteTodaysAutoAbsences() {
+    if (!confirm('هل تريد حذف جميع الغيابات التلقائية ليوم اليوم؟')) {
+        return;
+    }
+    
+    try {
+        const today = new Date().toISOString().split('T')[0];
+        showSuccessMessage('جارٍ حذف الغيابات التلقائية...');
+        
+        const response = await fetch(`/api/absences/delete_daily/${today}`, {
+            method: 'DELETE',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            showSuccessMessage(result.message);
+            
+            // تحديث الجدول
+            setTimeout(() => {
+                filterAbsences();
+            }, 2000);
+        } else {
+            showErrorMessage('خطأ في الحذف: ' + result.error);
+        }
+    } catch (error) {
+        showErrorMessage('خطأ في الاتصال: ' + error.message);
+    }
+}
+
+// تحميل البيانات الأولية
+async function loadInitialData() {
+    try {
+        showSuccessMessage('جارٍ تحميل البيانات...');
+        
+        // تعيين التاريخ الافتراضي (آخر 30 يوم)
+        const today = new Date();
+        const thirtyDaysAgo = new Date();
+        thirtyDaysAgo.setDate(today.getDate() - 30);
+        
+        document.getElementById('fromDate').valueAsDate = thirtyDaysAgo;
+        document.getElementById('toDate').valueAsDate = today;
+        
+        // تحميل البيانات
+        await filterAbsences();
+        
+    } catch (error) {
+        showErrorMessage('خطأ في تحميل البيانات: ' + error.message);
+    }
+}
+
+// تهيئة الصفحة عند التحميل
+document.addEventListener('DOMContentLoaded', function() {
+    // تعيين التواريخ الافتراضية
+    const today = new Date();
+    const thirtyDaysAgo = new Date();
+    thirtyDaysAgo.setDate(today.getDate() - 30);
+    
+    document.getElementById('fromDate').valueAsDate = thirtyDaysAgo;
+    document.getElementById('toDate').valueAsDate = today;
+    
+    // ربط الأحداث بالأزرار
+    document.getElementById('exportExcelBtn').addEventListener('click', exportToExcel);
+    document.getElementById('generateAutoAbsencesBtn').addEventListener('click', generateAutoAbsences);
+    document.getElementById('showAutoReportBtn').addEventListener('click', showAutoAbsencesReport);
+    document.getElementById('deleteAutoAbsencesBtn').addEventListener('click', deleteTodaysAutoAbsences);
+    
+    // تحميل البيانات الأولية بعد تأخير بسيط
+    setTimeout(loadInitialData, 1000);
+});
+</script>
+
+<link rel="stylesheet" href="{{ url_for('static', filename='css/absences.css') }}">
+
+{% endblock %}

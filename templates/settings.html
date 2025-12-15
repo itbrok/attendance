@@ -1,0 +1,458 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-gradient-dark text-white">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h4 class="mb-0">
+                            <i class="fas fa-cogs me-2"></i> إعدادات النظام
+                        </h4>
+                        <div class="badge bg-light text-dark">
+                            <i class="fas fa-sliders-h me-1"></i> التحكم بالنظام
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <ul class="nav nav-tabs nav-justified mb-4" id="settingsTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="general-tab" data-bs-toggle="tab" data-bs-target="#general" type="button" role="tab">
+                                <i class="fas fa-cog me-2"></i>الإعدادات العامة
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="attendance-tab" data-bs-toggle="tab" data-bs-target="#attendance" type="button" role="tab">
+                                <i class="fas fa-user-check me-2"></i>إعدادات الحضور
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="camera-tab" data-bs-toggle="tab" data-bs-target="#camera" type="button" role="tab">
+                                <i class="fas fa-camera me-2"></i>إعدادات الكاميرا
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="notifications-tab" data-bs-toggle="tab" data-bs-target="#notifications" type="button" role="tab">
+                                <i class="fas fa-bell me-2"></i>الإشعارات
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="security-tab" data-bs-toggle="tab" data-bs-target="#security" type="button" role="tab">
+                                <i class="fas fa-shield-alt me-2"></i>الأمان
+                            </button>
+                        </li>
+                    </ul>
+
+                    <div class="tab-content" id="settingsTabsContent">
+                        <!-- الإعدادات العامة -->
+                        <div class="tab-pane fade show active" id="general" role="tabpanel">
+                            <form id="generalSettingsForm">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="card mb-4">
+                                            <div class="card-header bg-light">
+                                                <h6 class="mb-0">إعدادات المؤسسة</h6>
+                                            </div>
+                                            <div class="card-body">
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-semibold">اسم الجامعة</label>
+                                                    <input type="text" class="form-control" value="جامعة التقنية والعلوم التطبيقية">
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-semibold">الشعار</label>
+                                                    <input type="file" class="form-control" accept="image/*">
+                                                    <small class="form-text text-muted">الحجم الموصى به: 200x200 بكسل</small>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-semibold">وصف المؤسسة</label>
+                                                    <textarea class="form-control" rows="3" placeholder="أدخل وصفاً للمؤسسة..."></textarea>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="card mb-4">
+                                            <div class="card-header bg-light">
+                                                <h6 class="mb-0">إعدادات النظام</h6>
+                                            </div>
+                                            <div class="card-body">
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-semibold">اللغة الافتراضية</label>
+                                                    <select class="form-select">
+                                                        <option value="ar" selected>العربية</option>
+                                                        <option value="en">English</option>
+                                                    </select>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-semibold">التوقيت الافتراضي</label>
+                                                    <select class="form-select">
+                                                        <option value="+3" selected>توقيت بغداد (UTC+3)</option>
+                                                        <option value="+4">توقيت دبي (UTC+4)</option>
+                                                        <option value="+2">توقيت القاهرة (UTC+2)</option>
+                                                    </select>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-semibold">تنسيق التاريخ</label>
+                                                    <select class="form-select">
+                                                        <option value="dd/mm/yyyy" selected>يوم/شهر/سنة</option>
+                                                        <option value="mm/dd/yyyy">شهر/يوم/سنة</option>
+                                                        <option value="yyyy-mm-dd">سنة-شهر-يوم</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="text-center">
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-save me-2"></i> حفظ الإعدادات العامة
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <!-- إعدادات الحضور -->
+                        <div class="tab-pane fade" id="attendance" role="tabpanel">
+                            <form id="attendanceSettingsForm">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="card mb-4">
+                                            <div class="card-header bg-light">
+                                                <h6 class="mb-0">إعدادات الحضور الأساسية</h6>
+                                            </div>
+                                            <div class="card-body">
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-semibold">وقت التأخير المسموح (دقائق)</label>
+                                                    <input type="number" class="form-control" value="15" min="0" max="60">
+                                                    <small class="form-text text-muted">الوقت المسموح به للتأخير قبل اعتباره غياب</small>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-semibold">نسبة الحضور المطلوبة للنجاح</label>
+                                                    <div class="input-group">
+                                                        <input type="number" class="form-control" value="75" min="0" max="100">
+                                                        <span class="input-group-text">%</span>
+                                                    </div>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-semibold">عدد أيام الغياب المسموح</label>
+                                                    <input type="number" class="form-control" value="10" min="0" max="30">
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="card mb-4">
+                                            <div class="card-header bg-light">
+                                                <h6 class="mb-0">الميزات المتقدمة</h6>
+                                            </div>
+                                            <div class="card-body">
+                                                <div class="form-check form-switch mb-3">
+                                                    <input class="form-check-input" type="checkbox" id="autoAttendance" checked>
+                                                    <label class="form-check-label fw-semibold" for="autoAttendance">التعرف التلقائي على الوجوه</label>
+                                                </div>
+                                                <div class="form-check form-switch mb-3">
+                                                    <input class="form-check-input" type="checkbox" id="notifyAbsence" checked>
+                                                    <label class="form-check-label fw-semibold" for="notifyAbsence">إشعار الأساتذة بالغياب</label>
+                                                </div>
+                                                <div class="form-check form-switch mb-3">
+                                                    <input class="form-check-input" type="checkbox" id="notifyParents">
+                                                    <label class="form-check-label fw-semibold" for="notifyParents">إشعار أولياء الأمور</label>
+                                                </div>
+                                                <div class="form-check form-switch mb-3">
+                                                    <input class="form-check-input" type="checkbox" id="autoReports" checked>
+                                                    <label class="form-check-label fw-semibold" for="autoReports">التقارير التلقائية</label>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="text-center">
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-save me-2"></i> حفظ إعدادات الحضور
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <!-- إعدادات الكاميرا -->
+                        <div class="tab-pane fade" id="camera" role="tabpanel">
+                            <form id="cameraSettingsForm">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="card mb-4">
+                                            <div class="card-header bg-light">
+                                                <h6 class="mb-0">إعدادات الكاميرا</h6>
+                                            </div>
+                                            <div class="card-body">
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-semibold">دقة الكاميرا</label>
+                                                    <select class="form-select">
+                                                        <option value="480p">480p</option>
+                                                        <option value="720p">720p</option>
+                                                        <option value="1080p" selected>1080p</option>
+                                                        <option value="4k">4K</option>
+                                                    </select>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-semibold">مستوى دقة التعرف</label>
+                                                    <select class="form-select">
+                                                        <option value="low">منخفض (أسرع)</option>
+                                                        <option value="medium" selected>متوسط</option>
+                                                        <option value="high">عالي (أدق)</option>
+                                                    </select>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-semibold">معدل الأطر في الثانية</label>
+                                                    <select class="form-select">
+                                                        <option value="15">15 إطار/ثانية</option>
+                                                        <option value="30" selected>30 إطار/ثانية</option>
+                                                        <option value="60">60 إطار/ثانية</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="card mb-4">
+                                            <div class="card-header bg-light">
+                                                <h6 class="mb-0">إعدادات التخزين والمعالجة</h6>
+                                            </div>
+                                            <div class="card-body">
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-semibold">مساحة التخزين للبصمات (MB)</label>
+                                                    <input type="number" class="form-control" value="500" min="100" max="5000">
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-semibold">مدة حفظ التسجيلات (أيام)</label>
+                                                    <input type="number" class="form-control" value="30" min="1" max="365">
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-semibold">جودة ضغط الصور</label>
+                                                    <select class="form-select">
+                                                        <option value="low">منخفضة</option>
+                                                        <option value="medium" selected>متوسطة</option>
+                                                        <option value="high">عالية</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="text-center">
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-save me-2"></i> حفظ إعدادات الكاميرا
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <!-- الإشعارات -->
+                        <div class="tab-pane fade" id="notifications" role="tabpanel">
+                            <form id="notificationsSettingsForm">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="card mb-4">
+                                            <div class="card-header bg-light">
+                                                <h6 class="mb-0">قنوات الإشعارات</h6>
+                                            </div>
+                                            <div class="card-body">
+                                                <div class="form-check form-switch mb-3">
+                                                    <input class="form-check-input" type="checkbox" id="emailNotifications" checked>
+                                                    <label class="form-check-label fw-semibold" for="emailNotifications">الإشعارات عبر البريد الإلكتروني</label>
+                                                </div>
+                                                <div class="form-check form-switch mb-3">
+                                                    <input class="form-check-input" type="checkbox" id="smsNotifications">
+                                                    <label class="form-check-label fw-semibold" for="smsNotifications">الإشعارات عبر الرسائل النصية</label>
+                                                </div>
+                                                <div class="form-check form-switch mb-3">
+                                                    <input class="form-check-input" type="checkbox" id="pushNotifications" checked>
+                                                    <label class="form-check-label fw-semibold" for="pushNotifications">الإشعارات الفورية</label>
+                                                </div>
+                                                <div class="form-check form-switch mb-3">
+                                                    <input class="form-check-input" type="checkbox" id="browserNotifications" checked>
+                                                    <label class="form-check-label fw-semibold" for="browserNotifications">إشعارات المتصفح</label>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="card mb-4">
+                                            <div class="card-header bg-light">
+                                                <h6 class="mb-0">إعدادات التوقيت</h6>
+                                            </div>
+                                            <div class="card-body">
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-semibold">توقيت الإشعارات اليومية</label>
+                                                    <input type="time" class="form-control" value="18:00">
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-semibold">توقيت التقارير الأسبوعية</label>
+                                                    <select class="form-select">
+                                                        <option value="sunday">يوم الأحد</option>
+                                                        <option value="monday">يوم الإثنين</option>
+                                                        <option value="friday" selected>يوم الجمعة</option>
+                                                    </select>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-semibold">توقيت التقارير الشهرية</label>
+                                                    <input type="number" class="form-control" value="1" min="1" max="28">
+                                                    <small class="form-text text-muted">يوم من كل شهر</small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="text-center">
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-save me-2"></i> حفظ إعدادات الإشعارات
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <!-- الأمان -->
+                        <div class="tab-pane fade" id="security" role="tabpanel">
+                            <form id="securitySettingsForm">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="card mb-4">
+                                            <div class="card-header bg-light">
+                                                <h6 class="mb-0">إعدادات الأمان</h6>
+                                            </div>
+                                            <div class="card-body">
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-semibold">قوة كلمة المرور</label>
+                                                    <select class="form-select">
+                                                        <option value="low">منخفضة</option>
+                                                        <option value="medium" selected>متوسطة</option>
+                                                        <option value="high">عالية</option>
+                                                    </select>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-semibold">مدة انتهاء الجلسة (دقائق)</label>
+                                                    <input type="number" class="form-control" value="30" min="5" max="240">
+                                                </div>
+                                                <div class="form-check form-switch mb-3">
+                                                    <input class="form-check-input" type="checkbox" id="twoFactorAuth">
+                                                    <label class="form-check-label fw-semibold" for="twoFactorAuth">المصادقة الثنائية</label>
+                                                </div>
+                                                <div class="form-check form-switch mb-3">
+                                                    <input class="form-check-input" type="checkbox" id="loginAlerts" checked>
+                                                    <label class="form-check-label fw-semibold" for="loginAlerts">تنبيهات تسجيل الدخول</label>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="card mb-4">
+                                            <div class="card-header bg-light">
+                                                <h6 class="mb-0">النسخ الاحتياطي</h6>
+                                            </div>
+                                            <div class="card-body">
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-semibold">معدل النسخ الاحتياطي</label>
+                                                    <select class="form-select">
+                                                        <option value="daily">يومي</option>
+                                                        <option value="weekly" selected>أسبوعي</option>
+                                                        <option value="monthly">شهري</option>
+                                                    </select>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-semibold">عدد النسخ المحفوظة</label>
+                                                    <input type="number" class="form-control" value="7" min="1" max="30">
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-semibold">مسار النسخ الاحتياطي</label>
+                                                    <input type="text" class="form-control" value="/backups/attendance_system">
+                                                </div>
+                                                <button type="button" class="btn btn-outline-primary w-100">
+                                                    <i class="fas fa-download me-2"></i> إنشاء نسخة احتياطية الآن
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="text-center">
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-save me-2"></i> حفظ إعدادات الأمان
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // تفعيل التبويبات
+    var triggerTabList = [].slice.call(document.querySelectorAll('button[data-bs-toggle="tab"]'))
+    triggerTabList.forEach(function (triggerEl) {
+        var tabTrigger = new bootstrap.Tab(triggerEl)
+        triggerEl.addEventListener('click', function (event) {
+            event.preventDefault()
+            tabTrigger.show()
+        })
+    });
+
+    // إضافة تأثيرات للتبويبات
+    document.querySelectorAll('.nav-tabs .nav-link').forEach(tab => {
+        tab.addEventListener('click', function() {
+            document.querySelectorAll('.nav-tabs .nav-link').forEach(t => {
+                t.classList.remove('active');
+            });
+            this.classList.add('active');
+        });
+    });
+
+    // معالجة حفظ النماذج
+    document.querySelectorAll('form').forEach(form => {
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const formName = this.id.replace('SettingsForm', '').replace('Form', '');
+            alert(`تم حفظ إعدادات ${getFormName(formName)} بنجاح!`);
+        });
+    });
+
+    function getFormName(formId) {
+        const names = {
+            'general': 'العامة',
+            'attendance': 'الحضور',
+            'camera': 'الكاميرا',
+            'notifications': 'الإشعارات',
+            'security': 'الأمان'
+        };
+        return names[formId] || 'النظام';
+    }
+</script>
+
+<style>
+.nav-tabs .nav-link {
+    border: none;
+    border-bottom: 3px solid transparent;
+    color: #6c757d;
+    font-weight: 500;
+    padding: 1rem 1.5rem;
+    transition: all 0.3s ease;
+}
+
+.nav-tabs .nav-link.active {
+    border-bottom-color: #667eea;
+    color: #667eea;
+    background: transparent;
+}
+
+.nav-tabs .nav-link:hover {
+    border-bottom-color: #dee2e6;
+    color: #495057;
+}
+
+.form-check-input:checked {
+    background-color: #667eea;
+    border-color: #667eea;
+}
+</style>
+{% endblock %}

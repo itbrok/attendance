@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+
+{% block title %}تقرير الحضور - الطالب{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-chart-line me-2"></i>
+                        تقرير الحضور والغياب
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <!-- إحصائيات -->
+                    <div class="row mb-4" id="statisticsSection">
+                        <!-- سيتم ملؤها بالإحصائيات -->
+                    </div>
+
+                    <!-- المواد -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h6 class="mb-3">موادي ونسب الحضور</h6>
+                            <div class="row" id="coursesSection">
+                                <!-- سيتم ملؤها بالمواد -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- سجل الحضور -->
+                    <div class="row">
+                        <div class="col-12">
+                            <h6 class="mb-3">سجل الحضور والغياب</h6>
+                            <div class="table-responsive">
+                                <table class="table table-striped table-hover" id="attendanceTable">
+                                    <thead class="table-dark">
+                                        <tr>
+                                            <th>#</th>
+                                            <th>التاريخ</th>
+                                            <th>المادة</th>
+                                            <th>النوع</th>
+                                            <th>الحالة</th>
+                                            <th>السبب</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="attendanceTableBody">
+                                        <!-- سيتم ملؤها بالبيانات -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+$(document).ready(function() {
+    // تحميل التقرير
+    function loadAttendanceReport() {
+        $.ajax({
+            url: '/api/student/attendance_report',
+            type: 'GET',
+            success: function(response) {
+                if (response.success) {
+                    updateStatistics(response.statistics);
+                    updateCourses(response.courses);
+                    updateAttendanceTable(response.records);
+                } else {
+                    showAlert(response.error, 'error');
+                }
+            }
+        });
+    }
+
+    // تحديث الإحصائيات
+    function updateStatistics(stats) {
+        const statsSection = $('#statisticsSection');
+        
+        statsSection.html(`
+            <div class="col-md-3 col-sm-6 mb-3">
+                <div class="card bg-success text-white">
+                    <div class="card-body text-center">
+                        <h4>${stats.present_count}</h4>
+                        <p class="mb-0">أيام حضور</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 col-sm-6 mb-3">
+                <div class="card bg-danger text-white">
+                    <div class="card-body text-center">
+                        <h4>${stats.absent_count}</h4>
+                        <p class="mb-0">أيام غياب</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 col-sm-6 mb-3">
+                <div class="card bg-warning text-white">
+                    <div class="card-body text-center">
+                        <h4>${stats.leave_count}</h4>
+                        <p class="mb-0">إجازات</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 col-sm-6 mb-3">
+                <div class="card bg-primary text-white">
+                    <div class="card-body text-center">
+                        <h4>${stats.attendance_rate}%</h4>
+                        <p class="mb-0">نسبة الحضور</p>
+                    </div>
+                </div>
+            </div>
+        `);
+    }
+
+    // تحديث المواد
+    function updateCourses(courses) {
+        const coursesSection = $('#coursesSection');
+        
+        if (!courses || courses.length === 0) {
+            coursesSection.html('<div class="col-12 text-center">لا توجد مواد مسجلة</div>');
+            return;
+        }
+        
+        let coursesHTML = '';
+        courses.forEach(course => {
+            const progressClass = course.attendance_percentage >= 75 ? 'bg-success' : 
+                                course.attendance_percentage >= 50 ? 'bg-warning' : 'bg-danger';
+            
+            coursesHTML += `
+                <div class="col-lg-4 col-md-6 mb-3">
+                    <div class="card">
+                        <div class="card-body">
+                            <h6 class="card-title">${course.course_name}</h6>
+                            <p class="card-text">
+                                <small class="text-muted">${course.course_type} - ${course.credits} ساعات</small>
+                            </p>
+                            <div class="progress mb-2">
+                                <div class="progress-bar ${progressClass}" 
+                                     style="width: ${course.attendance_percentage}%">
+                                    ${course.attendance_percentage}%
+                                </div>
+                            </div>
+                            <small>${course.attendance_count} من ${course.total_sessions} محاضرة</small>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+        
+        coursesSection.html(coursesHTML);
+    }
+
+    // تحديث جدول الحضور
+    function updateAttendanceTable(records) {
+        const tbody = $('#attendanceTableBody');
+        tbody.empty();
+        
+        if (records.length === 0) {
+            tbody.append('<tr><td colspan="6" class="text-center">لا توجد سجلات</td></tr>');
+            return;
+        }
+        
+        records.forEach((record, index) => {
+            const statusClass = record.status === 'حاضر' ? 'badge bg-success' : 
+                              record.status === 'معذور' ? 'badge bg-warning' : 
+                              'badge bg-danger';
+            
+            tbody.append(`
+                <tr>
+                    <td>${index + 1}</td>
+                    <td>${record.date}</td>
+                    <td>${record.course_name}</td>
+                    <td>${record.type}</td>
+                    <td><span class="${statusClass}">${record.status}</span></td>
+                    <td>${record.reason || '-'}</td>
+                </tr>
+            `);
+        });
+    }
+
+    // تهيئة الصفحة
+    loadAttendanceReport();
+});
+</script>
+{% endblock %}

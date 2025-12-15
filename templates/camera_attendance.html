@@ -1,0 +1,1463 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <!-- الشريط الجانبي -->
+        <div class="col-md-3 sidebar min-vh-100 p-0">
+            <div class="p-4 text-center border-bottom border-secondary">
+                <div class="bg-gradient-info rounded-circle d-inline-flex align-items-center justify-content-center mb-3" 
+                     style="width: 70px; height: 70px;">
+                    <i class="fas fa-camera text-white fa-2x"></i>
+                </div>
+                <h5 class="text-white mb-1">تسجيل الحضور المتقدم</h5>
+                <p class="text-light mb-0 small">نظام التعرف الذكي بالوجه</p>
+                <li class="nav-item">
+    <a class="nav-link" href="/bulk_attendance">
+        <i class="fas fa-users me-2"></i> تسجيل جماعي
+    </a>
+</li>
+            </div>
+            
+            <div class="p-3">
+                <!-- اختيار المادة -->
+                <div class="mb-4">
+                    <label class="form-label text-white fw-semibold">اختر المادة</label>
+                    <select class="form-select bg-dark text-white border-secondary" id="courseSelect">
+                        <option value="">اختر المادة...</option>
+                        {% for course in courses %}
+                        <option value="{{ course.course_id }}">{{ course.name }}</option>
+                        {% endfor %}
+                    </select>
+                    <button class="btn btn-sm btn-success w-100 mt-2" onclick="startSession()" id="startSessionBtn">
+                        <i class="fas fa-play me-1"></i> بدء الجلسة
+                    </button>
+                    <button class="btn btn-sm btn-danger w-100 mt-1" onclick="endSession()" id="endSessionBtn" style="display:none;">
+                        <i class="fas fa-stop me-1"></i> إنهاء الجلسة
+                    </button>
+                </div>
+
+                <ul class="nav nav-pills flex-column">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="#" onclick="showTab('camera')">
+                            <i class="fas fa-video me-2"></i> الكاميرا الذكية
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" onclick="showTab('attendance-list')">
+                            <i class="fas fa-list me-2"></i> قائمة الحضور
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" onclick="showTab('settings')">
+                            <i class="fas fa-cog me-2"></i> إعدادات النظام
+                        </a>
+                    </li>
+                </ul>
+                
+                <!-- معلومات الحصة -->
+                <div class="mt-4 p-3 bg-secondary rounded-3">
+                    <h6 class="text-white mb-3">معلومات الجلسة:</h6>
+                    <div class="d-flex align-items-center mb-2">
+                        <i class="fas fa-book text-warning me-2"></i>
+                        <span class="text-light" id="current-course">لم يتم اختيار مادة</span>
+                    </div>
+                    <div class="d-flex align-items-center mb-2">
+                        <i class="fas fa-clock text-warning me-2"></i>
+                        <span class="text-light" id="current-time">{{ current_time }}</span>
+                    </div>
+                    <div class="d-flex align-items-center mb-2">
+                        <i class="fas fa-calendar text-warning me-2"></i>
+                        <span class="text-light" id="current-date">{{ current_date }}</span>
+                    </div>
+                    <div class="d-flex align-items-center">
+                        <i class="fas fa-user-graduate text-warning me-2"></i>
+                        <span class="text-light" id="professor-name">
+                            {% if session.get('user_name') %}{{ session.user_name }}{% else %}أستاذ{% endif %}
+                        </span>
+                    </div>
+                </div>
+
+                <!-- إحصائيات سريعة -->
+                <div class="mt-3 p-3 bg-dark rounded-3">
+                    <h6 class="text-white mb-3">إحصائيات مباشرة:</h6>
+                    <div class="row text-center">
+                        <div class="col-6 mb-3">
+                            <div class="bg-primary rounded-3 p-2">
+                                <small class="text-white d-block">إجمالي الطلاب</small>
+                                <h5 class="text-white mb-0" id="total-count">0</h5>
+                            </div>
+                        </div>
+                        <div class="col-6 mb-3">
+                            <div class="bg-success rounded-3 p-2">
+                                <small class="text-white d-block">الحاضرين</small>
+                                <h5 class="text-white mb-0" id="present-count">0</h5>
+                            </div>
+                        </div>
+                        <div class="col-6 mb-3">
+                            <div class="bg-info rounded-3 p-2">
+                                <small class="text-white d-block">الوجوه المسجلة</small>
+                                <h5 class="text-white mb-0" id="registered-faces">0</h5>
+                            </div>
+                        </div>
+                        <div class="col-6 mb-3">
+                            <div class="bg-warning rounded-3 p-2">
+                                <small class="text-white d-block">النسبة</small>
+                                <h5 class="text-white mb-0" id="attendance-percentage">0%</h5>
+                            </div>
+                        </div>
+                        <div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body text-center">
+                <h4 class="card-title" id="stats-total-attendance">0</h4>
+                <p class="card-text">إجمالي الحضور</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body text-center">
+                <h4 class="card-title" id="stats-total-students">0</h4>
+                <p class="card-text">إجمالي الطلاب</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-info text-white">
+            <div class="card-body text-center">
+                <h4 class="card-title" id="stats-percentage">0%</h4>
+                <p class="card-text">نسبة الحضور</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body text-center">
+                <h4 class="card-title" id="stats-last-update">--:--:--</h4>
+                <p class="card-text">آخر تحديث</p>
+            </div>
+        </div>
+    </div>
+</div>
+                    </div>
+                </div>
+
+                <!-- حالة النظام -->
+                <div class="mt-3 p-3 bg-gradient-dark rounded-3">
+                    <h6 class="text-white mb-2">حالة النظام:</h6>
+                    <div id="system-status" class="text-center">
+                        <span class="badge bg-warning" id="status-badge">جاري التهيئة...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- المحتوى الرئيسي -->
+        <div class="col-md-9">
+            <!-- واجهة الكاميرا الذكية -->
+            <div id="camera-tab" class="tab-content active">
+                <div class="p-4">
+                    <div class="row">
+                        <div class="col-md-8">
+                            <div class="card">
+                                <div class="card-header bg-gradient-primary text-white d-flex justify-content-between align-items-center">
+                                    <h5 class="mb-0">
+                                        <i class="fas fa-camera me-2"></i> كاميرا التعرف الذكي
+                                    </h5>
+                                    <div>
+                                        <span id="session-status" class="badge bg-warning me-2">جلسة غير نشطة</span>
+                                        <span id="recognition-status" class="badge bg-secondary">جاهز</span>
+                                    </div>
+                                </div>
+                                <div class="card-body text-center">
+                                    <div id="camera-container" class="mb-4 position-relative">
+                                        <video id="video" width="100%" height="400" autoplay muted class="rounded border"></video>
+                                        <canvas id="canvas" style="display:none;"></canvas>
+                                        
+                                        <!-- مؤشر المسح -->
+                                        <div id="scan-indicator" class="position-absolute top-0 start-0 w-100 text-center" style="display:none;">
+                                            <div class="bg-dark bg-opacity-75 text-white py-1">
+                                                <i class="fas fa-search me-1"></i> جاري المسح والبحث عن وجوه...
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="btn-group btn-group-lg" role="group">
+                                        <button id="startCamera" class="btn btn-success">
+                                            <i class="fas fa-play me-2"></i> تشغيل الكاميرا
+                                        </button>
+                                        <button id="capture" class="btn btn-primary" disabled onclick="captureAndRecognize()">
+                                            <i class="fas fa-search me-2"></i> مسح يدوي
+                                        </button>
+                                        <button id="stopCamera" class="btn btn-danger" disabled>
+                                            <i class="fas fa-stop me-2"></i> إيقاف الكاميرا
+                                        </button>
+                                        <button id="manualAdd" class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#manualModal">
+                                            <i class="fas fa-user-plus me-2"></i> إضافة يدوي
+                                        </button>
+                                    </div>
+
+                                    <div class="mt-3">
+                                        <div class="form-check form-switch form-check-inline">
+                                            <input class="form-check-input" type="checkbox" id="autoMode" checked>
+                                            <label class="form-check-label" for="autoMode">وضع التعرف التلقائي</label>
+                                        </div>
+                                        <div class="form-check form-switch form-check-inline">
+                                            <input class="form-check-input" type="checkbox" id="soundNotification" checked>
+                                            <label class="form-check-label" for="soundNotification">الإشعارات الصوتية</label>
+                                        </div>
+                                        <div class="form-check form-switch form-check-inline">
+                                            <input class="form-check-input" type="checkbox" id="highAccuracy" checked>
+                                            <label class="form-check-label" for="highAccuracy">دقة عالية</label>
+                                        </div>
+                                    </div>
+
+                                    <!-- إحصائيات المسح -->
+                                    <div class="mt-3 row text-center">
+                                        <div class="col-4">
+                                            <div class="bg-light rounded p-2">
+                                                <small class="text-muted d-block">محاولات المسح</small>
+                                                <h6 class="mb-0" id="scan-attempts">0</h6>
+                                            </div>
+                                        </div>
+                                        <div class="col-4">
+                                            <div class="bg-light rounded p-2">
+                                                <small class="text-muted d-block">تم التعرف</small>
+                                                <h6 class="mb-0" id="successful-recognitions">0</h6>
+                                            </div>
+                                        </div>
+                                        <div class="col-4">
+                                            <div class="bg-light rounded p-2">
+                                                <small class="text-muted d-block">معدل النجاح</small>
+                                                <h6 class="mb-0" id="success-rate">0%</h6>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <!-- نتائج التعرف -->
+                            <div class="card mb-4">
+                                <div class="card-header bg-gradient-success text-white">
+                                    <h5 class="mb-0">نتائج التعرف الذكي</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div id="recognition-result" class="text-center mb-3">
+                                        <div class="spinner-border text-primary" role="status" id="loading-spinner" style="display:none;">
+                                            <span class="visually-hidden">جاري المعالجة...</span>
+                                        </div>
+                                        <div id="result-message">
+                                            <i class="fas fa-user-circle fa-3x text-muted mb-3"></i>
+                                            <p class="text-muted">سيظهر هنا نتيجة التعرف على الوجه</p>
+                                            <small class="text-muted">النظام جاهز للمسح</small>
+                                        </div>
+                                    </div>
+
+                                    <div id="student-details" style="display:none;">
+                                        <div class="text-center mb-3">
+                                            <img id="student-image" src="" class="rounded-circle mb-2" width="100" height="100" style="object-fit: cover; border: 3px solid #28a745;">
+                                            <h5 id="student-name" class="fw-bold mb-1"></h5>
+                                            <p class="text-muted mb-1" id="student-id"></p>
+                                            <div class="mb-2">
+                                                <span class="badge bg-info" id="confidence-level">0%</span>
+                                            </div>
+                                        </div>
+                                        <div class="d-grid gap-2">
+                                            <button class="btn btn-success" onclick="confirmRealAttendance()">
+                                                <i class="fas fa-check me-1"></i> تأكيد الحضور
+                                            </button>
+                                            <button class="btn btn-outline-danger" onclick="rejectRecognition()">
+                                                <i class="fas fa-times me-1"></i> رفض التعرف
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- آخر الطلاب المسجلين -->
+                            <div class="card">
+                                <div class="card-header bg-gradient-info text-white">
+                                    <h5 class="mb-0">آخر الحضور المسجل</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div id="recent-students" style="max-height: 250px; overflow-y: auto;">
+                                        <div class="text-center">
+                                            <i class="fas fa-users fa-2x text-muted mb-2"></i>
+                                            <p class="text-muted">لا يوجد طلاب مسجلين بعد</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- قائمة الحضور -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+    <h4 class="fw-bold">قائمة الحضور اليومية</h4>
+    <div class="btn-group">
+        <button class="btn btn-success" onclick="exportToExcel()">
+            <i class="fas fa-file-excel me-1"></i> تصدير Excel
+        </button>
+        <button class="btn btn-primary" onclick="printAttendance()">
+            <i class="fas fa-print me-1"></i> طباعة
+        </button>
+        <button class="btn btn-info" onclick="refreshAttendanceData()">
+            <i class="fas fa-sync me-1"></i> تحديث
+        </button>
+        <button class="btn btn-warning" onclick="showStatistics()">
+            <i class="fas fa-chart-bar me-1"></i> الإحصائيات
+        </button>
+        <button class="btn btn-danger" onclick="clearAllAttendance()">
+            <i class="fas fa-trash me-1"></i> مسح الكل
+        </button>
+    </div>
+</div>
+
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>#</th>
+                                    <th>صورة الطالب</th>
+                                    <th>اسم الطالب</th>
+                                    <th>الرقم الجامعي</th>
+                                    <th>المادة</th>
+                                    <th>وقت الحضور</th>
+                                    <th>طريقة التسجيل</th>
+                                    <th>مستوى الثقة</th>
+                                    <th>الحالة</th>
+                                    <th>الإجراءات</th>
+                                </tr>
+                            </thead>
+                            <tbody id="attendance-table-body">
+                                <tr>
+                                    <td colspan="10" class="text-center text-muted py-4">
+                                        <i class="fas fa-users fa-2x mb-3"></i>
+                                        <p>لا توجد سجلات حضور للجلسة الحالية</p>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                
+
+            <!-- إعدادات النظام -->
+            <div id="settings-tab" class="tab-content" style="display:none;">
+                <div class="p-4">
+                    <h4 class="fw-bold mb-4">إعدادات النظام المتقدم</h4>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="card">
+                                <div class="card-header bg-gradient-warning text-white">
+                                    <h6 class="mb-0">إعدادات الكاميرا</h6>
+                                </div>
+                                <div class="card-body">
+                                    <div class="mb-3">
+                                        <label class="form-label fw-semibold">دقة الكاميرا</label>
+                                        <select class="form-select" id="cameraResolution">
+                                            <option value="480p">480p (أسرع)</option>
+                                            <option value="720p">720p (متوازن)</option>
+                                            <option value="1080p" selected>1080p (أعلى دقة)</option>
+                                        </select>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label fw-semibold">معدل الأطر</label>
+                                        <select class="form-select" id="frameRate">
+                                            <option value="15">15 إطار/ثانية</option>
+                                            <option value="24">24 إطار/ثانية</option>
+                                            <option value="30" selected>30 إطار/ثانية</option>
+                                        </select>
+                                    </div>
+                                    <button class="btn btn-outline-primary w-100" onclick="applyCameraSettings()">
+                                        <i class="fas fa-check me-1"></i> تطبيق الإعدادات
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card">
+                                <div class="card-header bg-gradient-info text-white">
+                                    <h6 class="mb-0">إعدادات التعرف</h6>
+                                </div>
+                                <div class="card-body">
+                                    <div class="mb-3">
+                                        <label class="form-label fw-semibold">حد الثقة</label>
+                                        <select class="form-select" id="confidenceThreshold">
+                                            <option value="0.6">60% (أسرع)</option>
+                                            <option value="0.7">70% (متوازن)</option>
+                                            <option value="0.8" selected>80% (موصى به)</option>
+                                            <option value="0.9">90% (أعلى دقة)</option>
+                                        </select>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label fw-semibold">فاصل المسح (ثواني)</label>
+                                        <input type="number" class="form-control" id="scanInterval" value="3" min="1" max="10">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label fw-semibold">الحد الأقصى للمحاولات</label>
+                                        <input type="number" class="form-control" id="maxAttempts" value="5" min="1" max="20">
+                                    </div>
+                                    <button class="btn btn-success w-100" onclick="saveSystemSettings()">
+                                        <i class="fas fa-save me-1"></i> حفظ الإعدادات
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal الإضافة اليدوية -->
+<div class="modal fade" id="manualModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-gradient-warning text-white">
+                <h5 class="modal-title">إضافة حضور يدوي</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="manualAttendanceForm">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">اختر الطالب</label>
+                        <select class="form-select" id="studentSelect" required>
+                            <option value="">جاري تحميل الطلاب...</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">وقت الحضور</label>
+                        <input type="datetime-local" class="form-control" id="attendanceTime" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">ملاحظات</label>
+                        <textarea class="form-control" id="attendanceNotes" rows="3" placeholder="أضف ملاحظات حول الحضور..."></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                <button type="button" class="btn btn-warning" onclick="addManualAttendance()">
+                    <i class="fas fa-user-plus me-1"></i> إضافة حضور
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // متغيرات النظام
+    let stream = null;
+    let autoScanInterval = null;
+    let currentSession = null;
+    let recognizedStudent = null;
+    let scanAttempts = 0;
+    let successfulRecognitions = 0;
+
+    // عناصر DOM
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const startBtn = document.getElementById('startCamera');
+    const captureBtn = document.getElementById('capture');
+    const stopBtn = document.getElementById('stopCamera');
+
+    // تهيئة الصفحة
+    document.addEventListener('DOMContentLoaded', function() {
+        loadStudentsForManual();
+        updateDateTime();
+        updateSystemStatus();
+        updateStatistics();
+        
+        setInterval(updateDateTime, 60000);
+        setInterval(updateSystemStatus, 5000);
+        setInterval(updateStatistics, 10000);
+        
+        loadSavedSettings();
+        
+        // تحديث تلقائي لقائمة الحضور كل 5 ثواني
+        setInterval(() => {
+            if (currentSession) {
+                refreshLiveAttendance();
+                updateStatistics();
+            }
+        }, 5000);
+    });
+
+    // تحديث الوقت والتاريخ
+    function updateDateTime() {
+        const now = new Date();
+        document.getElementById('current-time').textContent = now.toLocaleTimeString('ar-EG', { 
+            hour: '2-digit', 
+            minute: '2-digit' 
+        });
+    }
+
+    // تحديث حالة النظام
+    function updateSystemStatus() {
+        fetch('/api/system/status')
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    const statusBadge = document.getElementById('status-badge');
+                    const status = data.status;
+                    
+                    if (status.recognition_ready && status.registered_faces > 0) {
+                        statusBadge.className = 'badge bg-success';
+                        statusBadge.textContent = `جاهز - ${status.registered_faces} وجه مسجل`;
+                    } else {
+                        statusBadge.className = 'badge bg-warning';
+                        statusBadge.textContent = 'يحتاج تسجيل وجوه';
+                    }
+                }
+            })
+            .catch(error => {
+                console.error('Error updating system status:', error);
+            });
+    }
+
+    // تحديث الإحصائيات
+    async function updateStatistics() {
+        try {
+            const response = await fetch('/api/system/status');
+            const data = await response.json();
+            
+            if (data.success) {
+                const stats = data.status;
+                document.getElementById('total-count').textContent = stats.total_students;
+                document.getElementById('present-count').textContent = stats.today_attendance;
+                document.getElementById('registered-faces').textContent = stats.registered_faces;
+                
+                // حساب النسبة المئوية
+                const percentage = stats.total_students > 0 ? 
+                    Math.round((stats.today_attendance / stats.total_students) * 100) : 0;
+                document.getElementById('attendance-percentage').textContent = percentage + '%';
+                
+                // تحديث معدل النجاح
+                const successRate = scanAttempts > 0 ? 
+                    Math.round((successfulRecognitions / scanAttempts) * 100) : 0;
+                document.getElementById('success-rate').textContent = successRate + '%';
+            }
+        } catch (error) {
+            console.error('Error updating statistics:', error);
+        }
+    }
+
+    // تحديث قائمة الحضور المباشرة
+    async function refreshLiveAttendance() {
+        try {
+            const response = await fetch('/api/attendance/live_list');
+            const data = await response.json();
+            
+            if (data.success) {
+                updateAttendanceTable(data.attendance_list);
+                updateRecentStudents(data.attendance_list);
+            }
+        } catch (error) {
+            console.error('Error refreshing attendance:', error);
+        }
+    }
+
+    // تحديث جدول الحضور
+    function updateAttendanceTable(attendanceList) {
+        const tbody = document.getElementById('attendance-table-body');
+        
+        if (!attendanceList || attendanceList.length === 0) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="10" class="text-center text-muted py-4">
+                        <i class="fas fa-users fa-2x mb-3"></i>
+                        <p>لا توجد سجلات حضور للجلسة الحالية</p>
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+        
+        tbody.innerHTML = attendanceList.map((record, index) => `
+            <tr>
+                <td>${index + 1}</td>
+                <td>
+                    <img src="${record.student_photo}" 
+                         class="rounded-circle" 
+                         width="40" height="40" 
+                         style="object-fit: cover;"
+                         onerror="this.src='data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHZpZXdCb3g9IjAgMCA0MCA0MCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGNpcmNsZSBjeD0iMjAiIGN5PSIyMCIgcj0iMjAiIGZpbGw9IiM2Yzc1N2QiLz4KPHN2ZyB4PSI4IiB5PSI4IiB3aWR0aD0iMjQiIGhlaWdodD0iMjQiIGZpbGw9IndoaXRlIiB2aWV3Qm94PSIwIDAgMjQgMjQiPjxwYXRoIGQ9Ik0xMiAyQzYuNDggMiAyIDYuNDggMiAxMnM0LjQ4IDEwIDEwIDEwIDEwLTQuNDggMTAtMTBTMTcuNTIgMiAxMiAyem0wIDNjMy4zMSAwIDYgMi42OSA2IDZzLTIuNjkgNi02IDYtNi0yLjY5LTYtNiAyLjY5LTYgNi02em0wIDE3Yy0yLjY3IDAtOCAxLjM0LTggNGgxNmMwLTIuNjYtNS4zMy00LTgtNHoiLz48L3N2Zz4KPC9zdmc+Cg=='">
+                </td>
+                <td>${record.student_name}</td>
+                <td>${record.student_id}</td>
+                <td>${record.course_name}</td>
+                <td>${record.attendance_time}</td>
+                <td>التعرف الذكي</td>
+                <td>
+                    <span class="badge bg-info">${record.confidence || '95%'}</span>
+                </td>
+                <td>
+                    <span class="badge bg-success">${record.status}</span>
+                </td>
+                <td>
+                    <button class="btn btn-sm btn-outline-danger" onclick="deleteAttendance(${record.attendance_id})">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    // تحديث الطلاب المسجلين حديثاً
+    function updateRecentStudents(attendanceList) {
+        const recentContainer = document.getElementById('recent-students');
+        
+        if (!attendanceList || attendanceList.length === 0) {
+            recentContainer.innerHTML = `
+                <div class="text-center">
+                    <i class="fas fa-users fa-2x text-muted mb-2"></i>
+                    <p class="text-muted">لا يوجد طلاب مسجلين بعد</p>
+                </div>
+            `;
+            return;
+        }
+        
+        // عرض آخر 5 طلاب مسجلين
+        const recentStudents = attendanceList.slice(0, 5);
+        
+        recentContainer.innerHTML = recentStudents.map(record => `
+            <div class="alert alert-success alert-dismissible fade show mb-2">
+                <div class="d-flex align-items-center">
+                    <img src="${record.student_photo}" 
+                         class="rounded-circle me-2" 
+                         width="35" height="35" 
+                         style="object-fit: cover;"
+                         onerror="this.src='data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzUiIGhlaWdodD0iMzUiIHZpZXdCb3g9IjAgMCAzNSAzNSIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGNpcmNsZSBjeD0iMTcuNSIgY3k9IjE3LjUiIHI9IjE3LjUiIGZpbGw9IiM2Yzc1N2QiLz4KPHN2ZyB4PSI2LjUiIHk9IjYuNSIgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0IiBmaWxsPSJ3aGl0ZSIgdmlld0JveD0iMCAwIDI0IDI0Ij48cGF0aCBkPSJNMTIgMkM2LjQ4IDIgMiA2LjQ4IDIgMTJzNC40OCAxMCAxMCAxMCAxMC00LjQ4IDEwLTEwUzE3LjUyIDIgMTIgMnptMCAzYzMuMzEgMCA2IDIuNjkgNiA2cy0yLjY5IDYtNiA2LTYtMi42OS02LTYgMi42OS02IDYtNnptMCAxN2MtMi42NyAwLTggMS4zNC04IDRoMTZjMC0yLjY2LTUuMzMtNC04LTR6Ii8+PC9zdmc+Cjwvc3ZnPgo='">
+                    <div class="flex-grow-1">
+                        <strong class="d-block">${record.student_name}</strong>
+                        <small class="text-muted">${record.attendance_time}</small>
+                    </div>
+                    <i class="fas fa-check-circle text-success"></i>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    // بدء جلسة التسجيل
+    function startSession() {
+        const courseSelect = document.getElementById('courseSelect');
+        const courseId = courseSelect.value;
+        
+        if (!courseId) {
+            showNotification('يرجى اختيار المادة أولاً', 'warning');
+            return;
+        }
+
+        fetch('/api/camera/start_session', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ course_id: courseId })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                currentSession = data;
+                document.getElementById('session-status').textContent = 'جلسة نشطة';
+                document.getElementById('session-status').className = 'badge bg-success';
+                document.getElementById('current-course').textContent = courseSelect.options[courseSelect.selectedIndex].text;
+                
+                document.getElementById('startSessionBtn').style.display = 'none';
+                document.getElementById('endSessionBtn').style.display = 'block';
+                
+                updateStatistics();
+                refreshLiveAttendance(); // تحديث القائمة عند بدء الجلسة
+                showNotification('بدأت جلسة تسجيل الحضور بنجاح', 'success');
+            } else {
+                showNotification('خطأ في بدء الجلسة: ' + data.error, 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showNotification('خطأ في الاتصال بالخادم', 'error');
+        });
+    }
+
+    // إنهاء الجلسة
+    function endSession() {
+        currentSession = null;
+        document.getElementById('session-status').textContent = 'جلسة غير نشطة';
+        document.getElementById('session-status').className = 'badge bg-warning';
+        document.getElementById('current-course').textContent = 'لم يتم اختيار مادة';
+        
+        document.getElementById('startSessionBtn').style.display = 'block';
+        document.getElementById('endSessionBtn').style.display = 'none';
+        
+        // مسح قائمة الحضور
+        document.getElementById('attendance-table-body').innerHTML = `
+            <tr>
+                <td colspan="10" class="text-center text-muted py-4">
+                    <i class="fas fa-users fa-2x mb-3"></i>
+                    <p>لا توجد جلسة نشطة</p>
+                </td>
+            </tr>
+        `;
+        
+        // مسح الطلاب المسجلين حديثاً
+        document.getElementById('recent-students').innerHTML = `
+            <div class="text-center">
+                <i class="fas fa-users fa-2x text-muted mb-2"></i>
+                <p class="text-muted">لا يوجد طلاب مسجلين بعد</p>
+            </div>
+        `;
+        
+        showNotification('تم إنهاء جلسة التسجيل', 'info');
+    }
+
+    // تبديل التبويبات
+    function showTab(tabName) {
+        document.querySelectorAll('.tab-content').forEach(tab => {
+            tab.style.display = 'none';
+        });
+        
+        document.querySelectorAll('.nav-link').forEach(link => {
+            link.classList.remove('active');
+        });
+        
+        document.getElementById(tabName + '-tab').style.display = 'block';
+        event.target.classList.add('active');
+
+        if (tabName === 'attendance-list') {
+            refreshLiveAttendance(); // تحديث القائمة عند فتح تبويب الحضور
+        }
+    }
+
+    // تشغيل الكاميرا
+    startBtn.addEventListener('click', async function() {
+        if (!currentSession) {
+            showNotification('يرجى بدء جلسة التسجيل أولاً', 'warning');
+            return;
+        }
+
+        try {
+            const constraints = {
+                video: {
+                    width: { ideal: 1280 },
+                    height: { ideal: 720 },
+                    facingMode: 'user',
+                    frameRate: { ideal: 30 }
+                }
+            };
+            
+            stream = await navigator.mediaDevices.getUserMedia(constraints);
+            video.srcObject = stream;
+            startBtn.disabled = true;
+            captureBtn.disabled = false;
+            stopBtn.disabled = false;
+            
+            // بدء المسح التلقائي إذا كان مفعلاً
+            if (document.getElementById('autoMode').checked) {
+                startAutoScan();
+            }
+            
+            showNotification('تم تشغيل الكاميرا بنجاح', 'success');
+            
+        } catch (err) {
+            console.error('Error accessing camera:', err);
+            showNotification('خطأ في الوصول إلى الكاميرا. يرجى التحقق من الصلاحيات.', 'error');
+        }
+    });
+
+    // إيقاف الكاميرا
+    stopBtn.addEventListener('click', function() {
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+            video.srcObject = null;
+            startBtn.disabled = false;
+            captureBtn.disabled = true;
+            stopBtn.disabled = true;
+            
+            stopAutoScan();
+            showNotification('تم إيقاف الكاميرا', 'info');
+        }
+    });
+
+    // بدء المسح التلقائي
+    function startAutoScan() {
+        const interval = document.getElementById('scanInterval').value * 1000;
+        autoScanInterval = setInterval(captureAndRecognize, interval);
+        document.getElementById('recognition-status').textContent = 'جاري المسح...';
+        document.getElementById('recognition-status').className = 'badge bg-info';
+    }
+
+    // إيقاف المسح التلقائي
+    function stopAutoScan() {
+        if (autoScanInterval) {
+            clearInterval(autoScanInterval);
+            autoScanInterval = null;
+        }
+        document.getElementById('recognition-status').textContent = 'متوقف';
+        document.getElementById('recognition-status').className = 'badge bg-secondary';
+    }
+
+    // التقاط صورة والتعرف المحسن - سريع ودقيق
+    async function captureAndRecognize() {
+        if (!stream || !currentSession) {
+            showNotification('يجب تشغيل الكاميرا وبدء الجلسة أولاً', 'warning');
+            return;
+        }
+
+        scanAttempts++;
+        document.getElementById('scan-attempts').textContent = scanAttempts;
+
+        // عرض مؤشر المسح
+        document.getElementById('scan-indicator').style.display = 'block';
+        
+        try {
+            // إنشاء canvas للتقاط الصورة
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext('2d');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            context.drawImage(video, 0, 0, canvas.width, canvas.height);
+            
+            // تحسين جودة الصورة
+            const optimizedCanvas = document.createElement('canvas');
+            const optimizedContext = optimizedCanvas.getContext('2d');
+            optimizedCanvas.width = 640;
+            optimizedCanvas.height = 480;
+            optimizedContext.drawImage(canvas, 0, 0, 640, 480);
+            
+            // تحويل إلى blob بجودة محسنة
+            const blob = await new Promise(resolve => {
+                optimizedCanvas.toBlob(resolve, 'image/jpeg', 0.9);
+            });
+            
+            // إنشاء FormData
+            const formData = new FormData();
+            formData.append('image', blob, `scan_${Date.now()}.jpg`);
+            
+            // عرض مؤشر التحميل
+            document.getElementById('loading-spinner').style.display = 'block';
+            document.getElementById('result-message').style.display = 'none';
+            document.getElementById('student-details').style.display = 'none';
+            
+            // استخدام API سريع للتعرف
+            const response = await fetch('/api/face/recognize_fast', {
+                method: 'POST',
+                body: formData
+            });
+            
+            const data = await response.json();
+            
+            // إخفاء مؤشر المسح
+            document.getElementById('scan-indicator').style.display = 'none';
+            document.getElementById('loading-spinner').style.display = 'none';
+            
+            if (data.success && data.recognized) {
+                successfulRecognitions++;
+                document.getElementById('successful-recognitions').textContent = successfulRecognitions;
+                
+                showRecognitionResult(data.student);
+                document.getElementById('recognition-status').textContent = 'تم التعرف';
+                document.getElementById('recognition-status').className = 'badge bg-success';
+                
+                // تحديث الإحصائيات فوراً
+                updateStatistics();
+                
+            } else {
+                document.getElementById('result-message').innerHTML = `
+                    <i class="fas fa-search fa-3x text-warning mb-3"></i>
+                    <p class="text-warning">${data.message || 'لم يتم التعرف على أي طالب'}</p>
+                    <small class="text-muted">تأكد من وجود وجه في الكاميرا وإضاءة كافية</small>
+                `;
+                document.getElementById('result-message').style.display = 'block';
+                document.getElementById('recognition-status').textContent = 'لم يتم التعرف';
+                document.getElementById('recognition-status').className = 'badge bg-warning';
+            }
+        } catch (error) {
+            document.getElementById('scan-indicator').style.display = 'none';
+            document.getElementById('loading-spinner').style.display = 'none';
+            document.getElementById('result-message').innerHTML = `
+                <i class="fas fa-exclamation-triangle fa-3x text-danger mb-3"></i>
+                <p class="text-danger">خطأ في الاتصال بالخادم</p>
+                <small class="text-muted">يرجى المحاولة مرة أخرى</small>
+            `;
+            document.getElementById('result-message').style.display = 'block';
+            document.getElementById('recognition-status').textContent = 'خطأ';
+            document.getElementById('recognition-status').className = 'badge bg-danger';
+            console.error('Error:', error);
+        }
+    }
+
+    // عرض نتيجة التعرف
+    function showRecognitionResult(student) {
+        recognizedStudent = student;
+        
+        const studentImage = student.photo || '/static/images/default-avatar.png';
+        
+        document.getElementById('student-image').src = studentImage;
+        document.getElementById('student-name').textContent = student.name;
+        document.getElementById('student-id').textContent = `الرقم: ${student.student_id}`;
+        document.getElementById('confidence-level').textContent = `${student.confidence}% ثقة`;
+        document.getElementById('student-details').style.display = 'block';
+        document.getElementById('result-message').style.display = 'none';
+        
+        // تشغيل صوت الإشعار إذا كان مفعلاً
+        if (document.getElementById('soundNotification').checked) {
+            playNotificationSound();
+        }
+        
+        // إيقاف المسح التلقائي مؤقتاً
+        stopAutoScan();
+    }
+
+    // تأكيد الحضور المحسن مع تحديث القائمة
+    async function confirmRealAttendance() {
+        if (!recognizedStudent || !currentSession) {
+            showNotification('بيانات غير مكتملة', 'error');
+            return;
+        }
+
+        try {
+            const response = await fetch('/api/attendance/record_fast', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    student_id: recognizedStudent.student_id,
+                    course_id: currentSession.course_id,
+                    confidence: recognizedStudent.confidence
+                })
+            });
+            
+            const data = await response.json();
+            
+            if (data.success) {
+                playSuccessSound();
+                showSuccessMessage(data.student_name, data.attendance_time);
+                
+                // تحديث فوري للإحصائيات وقائمة الحضور
+                updateStatistics();
+                refreshLiveAttendance();
+                
+                showNotification(`✅ تم تسجيل حضور ${data.student_name} بنجاح`, 'success');
+                
+                // إعادة تشغيل المسح التلقائي بعد تأخير قصير
+                setTimeout(() => {
+                    if (document.getElementById('autoMode').checked) {
+                        startAutoScan();
+                    }
+                    resetRecognitionResult();
+                }, 2000);
+                
+            } else {
+                showNotification('❌ ' + data.error, 'error');
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            showNotification('❌ خطأ في الاتصال بالخادم', 'error');
+        }
+    }
+
+    // رفض التعرف
+    function rejectRecognition() {
+        showNotification('تم رفض نتيجة التعرف', 'info');
+        
+        // إعادة تشغيل المسح التلقائي
+        if (document.getElementById('autoMode').checked) {
+            startAutoScan();
+        }
+        resetRecognitionResult();
+    }
+
+    // إعادة تعيين نتيجة التعرف
+    function resetRecognitionResult() {
+        recognizedStudent = null;
+        document.getElementById('student-details').style.display = 'none';
+        document.getElementById('result-message').style.display = 'block';
+        document.getElementById('student-image').src = '';
+    }
+
+    // عرض رسالة النجاح
+    function showSuccessMessage(studentName, time) {
+        document.getElementById('student-details').style.display = 'none';
+        document.getElementById('result-message').innerHTML = `
+            <div class="alert alert-success">
+                <i class="fas fa-check-circle fa-2x mb-2"></i>
+                <h5>تم تسجيل الحضور بنجاح!</h5>
+                <p class="mb-1">الطالب: <strong>${studentName}</strong></p>
+                <p class="mb-0">الوقت: <strong>${time}</strong></p>
+            </div>
+        `;
+        document.getElementById('result-message').style.display = 'block';
+    }
+
+    // تشغيل صوت الإشعار
+    function playNotificationSound() {
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        const oscillator = audioContext.createOscillator();
+        const gainNode = audioContext.createGain();
+        
+        oscillator.connect(gainNode);
+        gainNode.connect(audioContext.destination);
+        
+        oscillator.frequency.value = 800;
+        oscillator.type = 'sine';
+        
+        gainNode.gain.setValueAtTime(0, audioContext.currentTime);
+        gainNode.gain.linearRampToValueAtTime(0.1, audioContext.currentTime + 0.1);
+        gainNode.gain.linearRampToValueAtTime(0, audioContext.currentTime + 0.3);
+        
+        oscillator.start(audioContext.currentTime);
+        oscillator.stop(audioContext.currentTime + 0.3);
+    }
+
+    // تشغيل صوت النجاح
+    function playSuccessSound() {
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        const oscillator = audioContext.createOscillator();
+        const gainNode = audioContext.createGain();
+        
+        oscillator.connect(gainNode);
+        gainNode.connect(audioContext.destination);
+        
+        // نغمة نجاح
+        oscillator.frequency.setValueAtTime(523.25, audioContext.currentTime); // C5
+        oscillator.frequency.setValueAtTime(659.25, audioContext.currentTime + 0.1); // E5
+        oscillator.frequency.setValueAtTime(783.99, audioContext.currentTime + 0.2); // G5
+        
+        oscillator.type = 'sine';
+        
+        gainNode.gain.setValueAtTime(0, audioContext.currentTime);
+        gainNode.gain.linearRampToValueAtTime(0.1, audioContext.currentTime + 0.1);
+        gainNode.gain.linearRampToValueAtTime(0, audioContext.currentTime + 0.4);
+        
+        oscillator.start(audioContext.currentTime);
+        oscillator.stop(audioContext.currentTime + 0.4);
+    }
+
+    // حذف سجل الحضور
+    async function deleteAttendance(attendanceId) {
+        if (!confirm('هل أنت متأكد من حذف سجل الحضور هذا؟')) {
+            return;
+        }
+        
+        try {
+            const response = await fetch(`/api/delete_attendance/${attendanceId}`, {
+                method: 'DELETE'
+            });
+            
+            const data = await response.json();
+            
+            if (data.success) {
+                showNotification('✅ ' + data.message, 'success');
+                refreshLiveAttendance();
+                updateStatistics();
+            } else {
+                showNotification('❌ ' + data.error, 'error');
+            }
+        } catch (error) {
+            console.error('Error deleting attendance:', error);
+            showNotification('❌ خطأ في الحذف', 'error');
+        }
+    }
+
+    // تحميل قائمة الطلاب للإضافة اليدوية
+async function loadStudentsForManual() {
+    try {
+        const response = await fetch('/api/students');
+        const data = await response.json();
+        
+        if (data.success) {
+            const studentSelect = document.getElementById('studentSelect');
+            studentSelect.innerHTML = '<option value="">اختر الطالب...</option>';
+            
+            data.students.forEach(student => {
+                const option = document.createElement('option');
+                option.value = student.student_id;
+                option.textContent = `${student.name} - ${student.student_id}`;
+                studentSelect.appendChild(option);
+            });
+            
+            // تعيين الوقت الحالي كقيمة افتراضية
+            const now = new Date();
+            const localDateTime = new Date(now.getTime() - now.getTimezoneOffset() * 60000)
+                .toISOString()
+                .slice(0, 16);
+            document.getElementById('attendanceTime').value = localDateTime;
+            
+        } else {
+            showNotification('خطأ في تحميل قائمة الطلاب', 'error');
+        }
+    } catch (error) {
+        console.error('Error loading students:', error);
+        showNotification('خطأ في تحميل قائمة الطلاب', 'error');
+    }
+}
+
+    // الإضافة اليدوية للحضور
+async function addManualAttendance() {
+    const studentSelect = document.getElementById('studentSelect');
+    const attendanceTime = document.getElementById('attendanceTime');
+    const attendanceNotes = document.getElementById('attendanceNotes');
+    
+    const studentId = studentSelect.value;
+    const selectedTime = attendanceTime.value;
+    const notes = attendanceNotes.value;
+    
+    if (!studentId) {
+        showNotification('يرجى اختيار الطالب', 'warning');
+        return;
+    }
+    
+    if (!currentSession) {
+        showNotification('يرجى بدء جلسة التسجيل أولاً', 'warning');
+        return;
+    }
+    
+    try {
+        const response = await fetch('/api/attendance/manual_add', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                student_id: parseInt(studentId),
+                course_id: currentSession.course_id,
+                attendance_time: selectedTime,
+                notes: notes
+            })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            playSuccessSound();
+            showNotification(`✅ ${data.message}`, 'success');
+            
+            // تحديث قائمة الحضور فوراً
+            refreshLiveAttendance();
+            updateStatistics();
+            
+            // إغلاق المودال
+            $('#manualModal').modal('hide');
+            
+            // تفريغ الحقول
+            studentSelect.value = '';
+            attendanceTime.value = '';
+            attendanceNotes.value = '';
+            
+        } else {
+            showNotification(`❌ ${data.error}`, 'error');
+        }
+    } catch (error) {
+        console.error('Error adding manual attendance:', error);
+        showNotification('❌ خطأ في الإضافة اليدوية', 'error');
+    }
+}
+
+    function exportAttendance() {
+        showNotification('جاري تصدير البيانات...', 'info');
+    }
+
+    function printAttendance() {
+        window.print();
+    }
+
+    function applyCameraSettings() {
+        showNotification('تم تطبيق إعدادات الكاميرا', 'success');
+    }
+
+    function saveSystemSettings() {
+        const settings = {
+            confidenceThreshold: document.getElementById('confidenceThreshold').value,
+            scanInterval: document.getElementById('scanInterval').value,
+            maxAttempts: document.getElementById('maxAttempts').value
+        };
+        
+        localStorage.setItem('systemSettings', JSON.stringify(settings));
+        showNotification('تم حفظ إعدادات النظام', 'success');
+    }
+
+    function loadSavedSettings() {
+        const savedSettings = localStorage.getItem('systemSettings');
+        if (savedSettings) {
+            const settings = JSON.parse(savedSettings);
+            document.getElementById('confidenceThreshold').value = settings.confidenceThreshold;
+            document.getElementById('scanInterval').value = settings.scanInterval;
+            document.getElementById('maxAttempts').value = settings.maxAttempts;
+        }
+    }
+
+    // عرض الإشعارات
+    function showNotification(message, type) {
+        const alertDiv = document.createElement('div');
+        alertDiv.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
+        alertDiv.style.cssText = `
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            min-width: 300px;
+        `;
+        alertDiv.innerHTML = `
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        
+        document.body.appendChild(alertDiv);
+        
+        setTimeout(() => {
+            if (alertDiv.parentNode) {
+                alertDiv.remove();
+            }
+        }, 5000);
+    }
+
+    // تفعيل/تعطيل المسح التلقائي
+    document.getElementById('autoMode').addEventListener('change', function() {
+        if (this.checked && stream) {
+            startAutoScan();
+        } else {
+            stopAutoScan();
+        }
+    });
+    // تصدير إلى Excel
+async function exportToExcel() {
+    try {
+        showNotification('جاري تحضير ملف Excel...', 'info');
+        
+        const response = await fetch('/api/attendance/export_excel');
+        
+        if (response.ok) {
+            const blob = await response.blob();
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.style.display = 'none';
+            a.href = url;
+            
+            // الحصول على اسم الملف من الـ header
+            const contentDisposition = response.headers.get('Content-Disposition');
+            let filename = 'قائمة_الحضور.xlsx';
+            
+            if (contentDisposition) {
+                const filenameMatch = contentDisposition.match(/filename="(.+)"/);
+                if (filenameMatch) {
+                    filename = filenameMatch[1];
+                }
+            }
+            
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+            
+            showNotification('تم تصدير ملف Excel بنجاح', 'success');
+        } else {
+            const errorData = await response.json();
+            showNotification('خطأ في التصدير: ' + errorData.error, 'error');
+        }
+    } catch (error) {
+        console.error('Error exporting Excel:', error);
+        showNotification('خطأ في تصدير الملف', 'error');
+    }
+}
+
+// تحديث بيانات الحضور
+async function refreshAttendanceData() {
+    try {
+        const response = await fetch('/api/attendance/refresh');
+        const data = await response.json();
+        
+        if (data.success) {
+            updateAttendanceTable(data.attendance_list);
+            updateRecentStudents(data.attendance_list);
+            updateStatisticsDisplay(data.statistics);
+            showNotification('تم تحديث البيانات بنجاح', 'success');
+        } else {
+            showNotification('خطأ في التحديث: ' + data.error, 'error');
+        }
+    } catch (error) {
+        console.error('Error refreshing data:', error);
+        showNotification('خطأ في تحديث البيانات', 'error');
+    }
+}
+
+// تحديث عرض الإحصائيات
+function updateStatisticsDisplay(statistics) {
+    if (statistics) {
+        document.getElementById('stats-total-attendance').textContent = statistics.total_attendance;
+        document.getElementById('stats-total-students').textContent = statistics.total_students;
+        document.getElementById('stats-percentage').textContent = statistics.attendance_percentage + '%';
+        document.getElementById('stats-last-update').textContent = statistics.last_update;
+    }
+}
+
+// مسح جميع سجلات الحضور
+async function clearAllAttendance() {
+    if (!confirm('هل أنت متأكد من مسح جميع سجلات الحضور للجلسة الحالية؟ لا يمكن التراجع عن هذا الإجراء.')) {
+        return;
+    }
+    
+    try {
+        const response = await fetch('/api/attendance/delete_all');
+        const data = await response.json();
+        
+        if (data.success) {
+            showNotification(`تم مسح ${data.deleted_count} سجل حضور`, 'success');
+            refreshAttendanceData();
+            updateStatistics();
+        } else {
+            showNotification('خطأ في المسح: ' + data.error, 'error');
+        }
+    } catch (error) {
+        console.error('Error clearing attendance:', error);
+        showNotification('خطأ في مسح البيانات', 'error');
+    }
+}
+
+// عرض الإحصائيات المفصلة
+function showStatistics() {
+    const totalAttendance = document.getElementById('stats-total-attendance').textContent;
+    const totalStudents = document.getElementById('stats-total-students').textContent;
+    const percentage = document.getElementById('stats-percentage').textContent;
+    
+    const statsMessage = `
+        <h5>الإحصائيات المفصلة:</h5>
+        <div class="row text-center mt-3">
+            <div class="col-6">
+                <div class="bg-primary rounded p-2 text-white">
+                    <h4>${totalAttendance}</h4>
+                    <small>إجمالي الحضور</small>
+                </div>
+            </div>
+            <div class="col-6">
+                <div class="bg-success rounded p-2 text-white">
+                    <h4>${totalStudents}</h4>
+                    <small>إجمالي الطلاب</small>
+                </div>
+            </div>
+            <div class="col-12 mt-3">
+                <div class="bg-info rounded p-2 text-white">
+                    <h4>${percentage}</h4>
+                    <small>نسبة الحضور</small>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    showNotification(statsMessage, 'info', 10000); // إشعار لمدة 10 ثواني
+}
+
+// تحديث دالة refreshLiveAttendance
+async function refreshLiveAttendance() {
+    try {
+        const response = await fetch('/api/attendance/live_list');
+        const data = await response.json();
+        
+        if (data.success) {
+            updateAttendanceTable(data.attendance_list);
+            updateRecentStudents(data.attendance_list);
+            if (data.statistics) {
+                updateStatisticsDisplay(data.statistics);
+            }
+        }
+    } catch (error) {
+        console.error('Error refreshing attendance:', error);
+    }
+}
+
+// تحديث دالة showNotification لدعم HTML
+function showNotification(message, type, duration = 5000) {
+    const alertDiv = document.createElement('div');
+    alertDiv.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
+    alertDiv.style.cssText = `
+        top: 20px;
+        right: 20px;
+        z-index: 9999;
+        min-width: 300px;
+        max-width: 500px;
+    `;
+    
+    // التحقق إذا كان message يحتوي على HTML
+    if (message.includes('<') && message.includes('>')) {
+        alertDiv.innerHTML = `
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+    } else {
+        alertDiv.innerHTML = `
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+    }
+    
+    document.body.appendChild(alertDiv);
+    
+    setTimeout(() => {
+        if (alertDiv.parentNode) {
+            alertDiv.remove();
+        }
+    }, duration);
+}
+
+// تحديث تلقائي كل 3 ثواني (بدلاً من 5)
+setInterval(() => {
+    if (currentSession) {
+        refreshLiveAttendance();
+        updateStatistics();
+    }
+}, 3000);
+</script>
+
+<style>
+    .tab-content {
+        display: none;
+    }
+    
+    .tab-content.active {
+        display: block;
+    }
+    
+    #camera-container {
+        position: relative;
+        border-radius: 15px;
+        overflow: hidden;
+        background: #000;
+    }
+    
+    #video {
+        background: #000;
+    }
+    
+    .nav-link.active {
+        background-color: #0d6efd !important;
+        border-color: #0d6efd !important;
+    }
+    
+    #scan-indicator {
+        z-index: 10;
+    }
+    
+    @media print {
+        .sidebar, .btn-group, .card-header, .nav {
+            display: none !important;
+        }
+        
+        .col-md-3 {
+            display: none !important;
+        }
+        
+        .col-md-9 {
+            flex: 0 0 100%;
+            max-width: 100%;
+        }
+    }
+    
+</style>
+{% endblock %}
