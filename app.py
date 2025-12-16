@@ -1576,9 +1576,9 @@ def api_delete_attendance(attendance_id):
 def export_attendance_excel():
     """تصدير قائمة الحضور إلى Excel"""
     try:
-        course_id = session.get('current_course_id')
+        course_id = request.args.get('course_id', session.get('current_course_id'))
         if not course_id:
-            return jsonify({'success': False, 'error': 'لا توجد جلسة نشطة'})
+            return jsonify({'success': False, 'error': 'لا توجد جلسة نشطة أو لم يتم تحديد المادة'})
         
         today = datetime.now().date()
         attendance_records = db.session.query(
