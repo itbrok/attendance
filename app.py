@@ -1,10 +1,10 @@
 from flask import Flask, render_template, request, redirect, url_for, session, flash, jsonify, send_file
 from flask_sqlalchemy import SQLAlchemy
+from config import Config
 from werkzeug.security import generate_password_hash, check_password_hash
 from datetime import datetime, timezone, timedelta
 import os
 import pandas as pd
-import pyodbc
 import cv2
 import numpy as np
 from PIL import Image
@@ -61,20 +61,12 @@ def safe_print_arabic(text):
             print("[نص عربي غير قابل للعرض]")
 
 app = Flask(__name__)
-app.secret_key = 'smart-attendance-system-2024'
+app.config.from_object(Config)
 
-# إعدادات SQL Server
-app.config['SQLALCHEMY_DATABASE_URI'] = (
-    'mssql+pyodbc://@DESKTOP-LJM7NFP/StudentAttendanceSystem?' 
-    'trusted_connection=yes&driver=ODBC+Driver+17+for+SQL+Server&charset=utf8'
-)
-
-app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
     'pool_pre_ping': True,
     'pool_recycle': 300,
 }
-app.config['UPLOAD_FOLDER'] = 'static/uploads'
 app.config['JSON_AS_ASCII'] = False
 
 db = SQLAlchemy(app)
@@ -88,7 +80,7 @@ class College(db.Model):
     college_id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(100), nullable=False)
     created_date = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
-    
+
     departments = db.relationship('Department', backref='college', lazy=True)
     students = db.relationship('Student', backref='college', lazy=True)
 
@@ -98,7 +90,7 @@ class Department(db.Model):
     name = db.Column(db.String(100), nullable=False)
     college_id = db.Column(db.Integer, db.ForeignKey('Colleges.college_id'))
     created_date = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
-    
+
     courses = db.relationship('Course', backref='department', lazy=True)
     professors = db.relationship('Professor', backref='department', lazy=True)
     students = db.relationship('Student', backref='department', lazy=True)
@@ -112,7 +104,7 @@ class Course(db.Model):
     credits = db.Column(db.Integer, default=0)
     department_id = db.Column(db.Integer, db.ForeignKey('Departments.department_id'))
     created_date = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
-    
+
     attendance_records = db.relationship('Attendance', backref='course', lazy=True)
     absences = db.relationship('Absence', backref='course', lazy=True)
     assignments = db.relationship('CourseAssignment', backref='course', lazy=True)
@@ -128,7 +120,7 @@ class Professor(db.Model):
     qualification = db.Column(db.String(100))
     department_id = db.Column(db.Integer, db.ForeignKey('Departments.department_id'))
     created_date = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
-    
+
     attendance_records = db.relationship('Attendance', backref='professor', lazy=True)
     assignments = db.relationship('CourseAssignment', backref='professor', lazy=True)
     users = db.relationship('User', backref='professor', lazy=True)
@@ -145,7 +137,7 @@ class Student(db.Model):
     registration_date = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
     face_embedding = db.Column(db.LargeBinary)
     photo = db.Column(db.String(255))
-    
+
     attendance_records = db.relationship('Attendance', backref='student', lazy=True)
     absences = db.relationship('Absence', backref='student', lazy=True)
     users = db.relationship('User', backref='student', lazy=True)
@@ -156,7 +148,7 @@ class Level(db.Model):
     level_id = db.Column(db.Integer, primary_key=True)
     level_name = db.Column(db.String(100), nullable=False)
     level_number = db.Column(db.Integer, nullable=False)
-    
+
     students = db.relationship('Student', backref='level', lazy=True)
 
 class CourseAssignment(db.Model):
@@ -235,7 +227,7 @@ class CompletedCourses(db.Model):
     completed_by = db.Column(db.Integer)
     attendance_required = db.Column(db.Boolean, default=True)
     created_date = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
-    
+
     student = db.relationship('Student', backref='completed_courses_list')
     course = db.relationship('Course', backref='completed_courses_list')
     level = db.relationship('Level', backref='completed_courses_list')
@@ -251,7 +243,7 @@ class StudentPromotions(db.Model):
     approved_by = db.Column(db.Integer)
     status = db.Column(db.String(20), default='معلق')
     notes = db.Column(db.String(500))
-    
+
     student = db.relationship('Student', backref='promotions')
     current_level = db.relationship('Level', foreign_keys=[current_level_id], backref='current_promotions')
     new_level = db.relationship('Level', foreign_keys=[new_level_id], backref='new_promotions')
@@ -268,7 +260,7 @@ class StudentLeave(db.Model):
     approved_by = db.Column(db.Integer, db.ForeignKey('Users.user_id'))
     approved_date = db.Column(db.DateTime)
     created_date = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
-    
+
     student = db.relationship('Student', backref='leaves')
     course = db.relationship('Course', backref='leaves')
     approver = db.relationship('User', foreign_keys=[approved_by])
@@ -282,12 +274,12 @@ class RealFaceRecognition:
         if not FACE_RECOGNITION_AVAILABLE:
             print("❌ مكتبة face_recognition غير متوفرة")
             return
-        
+
         self.known_face_encodings = []
         self.known_face_names = []
         self.known_face_ids = []
         self.load_known_faces()
-    
+
     def load_known_faces(self):
         """تحميل الوجوه المعروفة من قاعدة البيانات"""
         try:
@@ -295,15 +287,15 @@ class RealFaceRecognition:
                 students = Student.query.all()
                 loaded_count = 0
                 failed_count = 0
-                
+
                 print(f"🔍 جاري تحميل الوجوه من قاعدة البيانات...")
                 print(f"📊 عدد الطلاب في النظام: {len(students)}")
-                
+
                 for student in students:
                     try:
                         if student.face_embedding:
                             face_encoding = pickle.loads(student.face_embedding)
-                            
+
                             if isinstance(face_encoding, np.ndarray) and face_encoding.shape == (128,):
                                 self.known_face_encodings.append(face_encoding)
                                 self.known_face_names.append(student.name)
@@ -316,128 +308,128 @@ class RealFaceRecognition:
                         else:
                             print(f"❌ لا يوجد ترميز وجه للطالب: {student.name}")
                             failed_count += 1
-                            
+
                     except Exception as e:
                         print(f"❌ خطأ في تحميل وجه الطالب {student.name}: {e}")
                         failed_count += 1
-                
+
                 print(f"🎯 تم تحميل {loaded_count} وجه بنجاح")
                 print(f"❌ فشل تحميل {failed_count} وجه")
-                
+
                 if loaded_count == 0:
                     print("⚠️  لا توجد وجوه مسجلة في النظام")
                     print("💡 استخدم صفحة تسجيل الطلاب لإضافة وجوه جديدة")
-                    
+
         except Exception as e:
             print(f"❌ خطأ عام في تحميل الوجوه: {e}")
-    
+
     def detect_faces(self, image_path):
         """اكتشاف الوجوه في الصورة باستخدام face_recognition"""
         try:
             if not FACE_RECOGNITION_AVAILABLE:
                 return False, []
-                
+
             image = face_recognition.load_image_file(image_path)
             face_locations = face_recognition.face_locations(image)
-            
+
             return len(face_locations) > 0, face_locations
-            
+
         except Exception as e:
             print(f"❌ خطأ في اكتشاف الوجوه: {e}")
             return False, []
-    
+
     def extract_face_encoding(self, image_path):
         """استخراج ترميز الوجه من الصورة باستخدام face_recognition"""
         try:
             if not FACE_RECOGNITION_AVAILABLE:
                 return None
-                
+
             image = face_recognition.load_image_file(image_path)
             face_encodings = face_recognition.face_encodings(image)
-            
+
             if len(face_encodings) > 0:
                 return face_encodings[0]
             else:
                 return None
-                
+
         except Exception as e:
             print(f"❌ خطأ في استخراج ترميز الوجه: {e}")
             return None
-    
+
     def register_face(self, student_id, image_path):
         """تسجيل وجه جديد للطالب باستخدام face_recognition"""
         try:
             if not FACE_RECOGNITION_AVAILABLE:
                 return False, "مكتبة face_recognition غير متوفرة"
-            
+
             print(f"🔍 بدء تسجيل وجه للطالب {student_id}...")
-            
+
             has_faces, face_locations = self.detect_faces(image_path)
             if not has_faces:
                 return False, "لم يتم اكتشاف وجه في الصورة"
-            
+
             print(f"✅ تم اكتشاف {len(face_locations)} وجه في الصورة")
-            
+
             face_encoding = self.extract_face_encoding(image_path)
             if face_encoding is None:
                 return False, "لم يتم استخراج ترميز الوجه"
-            
+
             print(f"✅ تم استخراج ترميز الوجه بنجاح")
-            
+
             upload_folder = app.config['UPLOAD_FOLDER']
             filename = f"student_{student_id}.jpg"
             filepath = os.path.join(upload_folder, 'students', filename)
             os.makedirs(os.path.dirname(filepath), exist_ok=True)
-            
+
             shutil.copy2(image_path, filepath)
             print(f"✅ تم حفظ الصورة في: {filepath}")
-            
+
             with app.app_context():
                 student = db.session.get(Student, student_id)
                 if student:
                     face_encoding_binary = pickle.dumps(face_encoding)
                     student.face_embedding = face_encoding_binary
                     student.photo = filepath
-                    
+
                     db.session.commit()
-                    
+
                     self.known_face_encodings.append(face_encoding)
                     self.known_face_names.append(student.name)
                     self.known_face_ids.append(student.student_id)
-            
+
             print(f"✅ تم تسجيل وجه الطالب {student_id} بنجاح باستخدام face_recognition")
             return True, "تم التسجيل بنجاح"
-            
+
         except Exception as e:
             print(f"❌ خطأ في تسجيل الوجه: {e}")
             return False, f"خطأ في التسجيل: {str(e)}"
-    
+
     def recognize_face(self, image_path, tolerance=0.6):
         """التعرف على الوجه باستخدام face_recognition"""
         try:
             if not FACE_RECOGNITION_AVAILABLE:
                 return None
-                
+
             input_encoding = self.extract_face_encoding(image_path)
             if input_encoding is None:
                 return None
-            
+
             if not self.known_face_encodings:
                 return None
-            
+
             face_distances = face_recognition.face_distance(self.known_face_encodings, input_encoding)
-            
+
             best_match_index = np.argmin(face_distances)
             best_distance = face_distances[best_match_index]
-            
+
             confidence = max(0, (1 - best_distance) * 100)
-            
+
             if best_distance <= tolerance:
                 student_id = self.known_face_ids[best_match_index]
                 student_name = self.known_face_names[best_match_index]
-                
+
                 print(f"🔍 تم التعرف على {student_name} بثقة {confidence:.2f}%")
-                
+
                 return {
                     'student_id': student_id,
                     'name': student_name,
@@ -447,41 +439,41 @@ class RealFaceRecognition:
             else:
                 print(f"❌ لم يتم التعرف على الوجه (أقرب مسافة: {best_distance:.4f})")
                 return None
-            
+
         except Exception as e:
             print(f"❌ خطأ في التعرف على الوجه: {e}")
             return None
-    
+
     def recognize_face_from_frame(self, frame, tolerance=0.6):
         """التعرف على الوجه من إطار كاميرا مباشر"""
         try:
             if not FACE_RECOGNITION_AVAILABLE:
                 return None
-            
+
             if not self.known_face_encodings:
                 return None
-            
+
             rgb_frame = frame[:, :, ::-1]
-            
+
             face_locations = face_recognition.face_locations(rgb_frame)
             face_encodings = face_recognition.face_encodings(rgb_frame, face_locations)
-            
+
             if not face_encodings:
                 return None
-            
+
             input_encoding = face_encodings[0]
-            
+
             face_distances = face_recognition.face_distance(self.known_face_encodings, input_encoding)
-            
+
             best_match_index = np.argmin(face_distances)
             best_distance = face_distances[best_match_index]
-            
+
             confidence = max(0, (1 - best_distance) * 100)
-            
+
             if best_distance <= tolerance:
                 student_id = self.known_face_ids[best_match_index]
                 student_name = self.known_face_names[best_match_index]
-                
+
                 return {
                     'student_id': student_id,
                     'name': student_name,
@@ -491,11 +483,11 @@ class RealFaceRecognition:
                 }
             else:
                 return None
-            
+
         except Exception as e:
             print(f"❌ خطأ في التعرف من الإطار: {e}")
             return None
-    
+
     def get_registered_count(self):
         """الحصول على عدد الوجوه المسجلة"""
         return len(self.known_face_encodings)
@@ -531,10 +523,10 @@ def check_database_connection():
     try:
         with app.app_context():
             result = db.session.execute(db.text('SELECT 1')).scalar()
-            print("✅ الاتصال بـ SQL Server ناجح!")
+            print("✅ الاتصال بقاعدة البيانات ناجح!")
             return True
     except Exception as e:
-        print(f"❌ فشل الاتصال بـ SQL Server: {e}")
+        print(f"❌ فشل الاتصال بقاعدة البيانات: {e}")
         return False
 
 def sync_users_from_database():
@@ -542,15 +534,15 @@ def sync_users_from_database():
     try:
         with app.app_context():
             print("🔄 جاري مزامنة المستخدمين من قاعدة البيانات...")
-            
+
             professors = db.session.execute(db.text(
                 "SELECT professor_id, name, email, department_id FROM Professors"
             )).fetchall()
-            
+
             for professor in professors:
                 professor_id, name, email, department_id = professor
                 username = f"prof_{professor_id}"
-                
+
                 existing_user = User.query.filter_by(email=email).first()
                 if not existing_user:
                     user = User(
@@ -563,16 +555,16 @@ def sync_users_from_database():
                     )
                     db.session.add(user)
                     print(f"✅ تم إنشاء حساب للأستاذ: {name}")
-            
+
             students = db.session.execute(db.text(
                 "SELECT student_id, name, department_id FROM Students"
             )).fetchall()
-            
+
             for student in students:
                 student_id, name, department_id = student
                 username = f"stu_{student_id}"
                 email = f"student{student_id}@university.edu"
-                
+
                 existing_user = User.query.filter_by(email=email).first()
                 if not existing_user:
                     user = User(
@@ -585,10 +577,10 @@ def sync_users_from_database():
                     )
                     db.session.add(user)
                     print(f"✅ تم إنشاء حساب للطالب: {name}")
-            
+
             db.session.commit()
             print("🎉 اكتملت مزامنة المستخدمين من قاعدة البيانات")
-            
+
     except Exception as e:
         print(f"❌ خطأ في مزامنة المستخدمين: {e}")
         db.session.rollback()
@@ -616,13 +608,13 @@ def format_relative_time(dt):
     """تنسيق الوقت النسبي"""
     if not dt:
         return "منذ وقت غير محدد"
-    
+
     now = datetime.now(timezone.utc)
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=timezone.utc)
-    
+
     diff = now - dt
-    
+
     if diff.days > 0:
         return f"منذ {diff.days} يوم"
     elif diff.seconds >= 3600:
@@ -648,51 +640,51 @@ def login():
         email = request.form['email']
         password = request.form['password']
         user_type = request.form['user_type']
-        
+
         # تعيين نوع المستخدم للقيمة المخزنة في قاعدة البيانات
         user_type_map = {
             'head': 'department_head',
-            'professor': 'professor', 
+            'professor': 'professor',
             'student': 'student',
             'registration': 'registration'
         }
-        
+
         db_user_type = user_type_map.get(user_type, user_type)
-        
+
         print(f"🔍 محاولة تسجيل الدخول:")
         print(f"   📧 البريد: {email}")
         print(f"   🔑 كلمة المرور: {password}")
         print(f"   👤 النوع المختار: {user_type}")
         print(f"   🗃️  النوع في DB: {db_user_type}")
-        
+
         # البحث عن المستخدم - تصحيح مهم
         user = User.query.filter_by(email=email, user_type=db_user_type).first()
-        
+
         if not user:
             print(f"❌ لم يتم العثور على مستخدم بالبريد {email} والنوع {db_user_type}")
-            
+
             # للتصحيح: عرض جميع المستخدمين بهذا البريد
             all_users_with_email = User.query.filter_by(email=email).all()
             if all_users_with_email:
                 print(f"🔍 يوجد {len(all_users_with_email)} مستخدم بهذا البريد:")
                 for u in all_users_with_email:
                     print(f"   - {u.email} (النوع: {u.user_type})")
-            
+
             flash('البريد الإلكتروني أو نوع المستخدم غير صحيح', 'error')
             return render_template('index.html')
-        
+
         print(f"✅ تم العثور على المستخدم: {user.email}")
         print(f"   👤 النوع: {user.user_type}")
         print(f"   🆔 ID: {user.user_id}")
         print(f"   📞 الهاش المخزن: {user.password[:30]}...")
-        
+
         # التحقق من كلمة المرور
         if check_password_hash(user.password, password):
             print(f"✅ كلمة المرور صحيحة")
-            
+
             session['user_id'] = user.user_id
             session['user_type'] = user.user_type
-            
+
             # تعيين اسم المستخدم حسب النوع
             if user.user_type == 'department_head':
                 session['user_name'] = 'رئيس القسم'
@@ -711,13 +703,13 @@ def login():
             else:
                 session['user_name'] = user.username
                 print(f"   👤 تسجيل دخول باسم: {session['user_name']}")
-            
+
             # تحديث آخر تسجيل دخول
             user.last_login = datetime.now(timezone.utc)
             db.session.commit()
-            
+
             flash('تم تسجيل الدخول بنجاح!', 'success')
-            
+
             # إعادة التوجيه حسب نوع المستخدم
             redirect_map = {
                 'professor': 'professor_dashboard',
@@ -725,19 +717,19 @@ def login():
                 'student': 'student_dashboard',
                 'registration': 'registration_dashboard'
             }
-            
+
             redirect_to = redirect_map.get(user.user_type, 'index')
             print(f"   🔀 إعادة التوجيه إلى: {redirect_to}")
-            
+
             return redirect(url_for(redirect_to))
         else:
             print(f"❌ كلمة المرور غير صحيحة")
             print(f"   🔑 كلمة المرور المدخلة: {password}")
             print(f"   🔐 الهاش المدخل: {generate_password_hash(password)[:30]}...")
-            
+
             flash('كلمة المرور غير صحيحة', 'error')
             return render_template('index.html')
-    
+
     return render_template('index.html')
 
 @app.route('/api/debug/test_password/<email>/<password>')
@@ -747,9 +739,9 @@ def api_test_password(email, password):
         user = User.query.filter_by(email=email).first()
         if not user:
             return jsonify({'success': False, 'error': 'المستخدم غير موجود'})
-        
+
         is_correct = check_password_hash(user.password, password)
-        
+
         return jsonify({
             'success': True,
             'email': user.email,
@@ -760,33 +752,33 @@ def api_test_password(email, password):
         })
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)})
-    
+
 @app.route('/api/debug/reset_student_passwords')
 def api_reset_student_passwords():
     """إعادة تعيين كلمات مرور جميع الطلاب إلى stu123"""
     try:
         students = User.query.filter_by(user_type='student').all()
         updated_count = 0
-        
+
         for student in students:
             student.password = generate_password_hash('stu123')
             updated_count += 1
-        
+
         # إعادة تعيين كلمة مرور قسم التسجيل
         registration = User.query.filter_by(user_type='registration').first()
         if registration:
             registration.password = generate_password_hash('reg123')
             updated_count += 1
-        
+
         db.session.commit()
-        
+
         return jsonify({
             'success': True,
             'message': f'تم إعادة تعيين كلمات مرور {updated_count} حساب',
             'student_password': 'stu123',
             'registration_password': 'reg123'
         })
-        
+
     except Exception as e:
         db.session.rollback()
         return jsonify({'success': False, 'error': str(e)})
@@ -806,11 +798,11 @@ def student_registration():
     if 'user_id' not in session or session['user_type'] not in ['department_head', 'registration']:
         flash('يجب تسجيل الدخول كمدير أو موظف تسجيل', 'error')
         return redirect(url_for('login'))
-    
+
     colleges = College.query.all()
     departments = Department.query.all()
     levels = Level.query.all()
-    
+
     return render_template('student_registration.html',
                          colleges=colleges,
                          departments=departments,
@@ -822,7 +814,7 @@ def api_register_student_with_camera():
     """تسجيل طالب جديد مع التقاط الصورة بالكاميرا"""
     try:
         data = request.get_json()
-        
+
         name = data.get('name')
         phone = data.get('phone')
         birth_date = data.get('birth_date')
@@ -830,13 +822,13 @@ def api_register_student_with_camera():
         department_id = data.get('department_id')
         level_id = data.get('level_id')
         image_data = data.get('image_data')
-        
+
         if not all([name, college_id, department_id, level_id, image_data]):
             return jsonify({'success': False, 'error': 'جميع الحقول مطلوبة'})
-        
+
         image_data = image_data.split(',')[1]
         image_bytes = base64.b64decode(image_data)
-        
+
         student = Student(
             name=name,
             phone=phone,
@@ -846,19 +838,19 @@ def api_register_student_with_camera():
             level_id=level_id,
             registration_date=datetime.now(timezone.utc)
         )
-        
+
         db.session.add(student)
         db.session.flush()
-        
+
         temp_image_path = f"temp_camera_{student.student_id}.jpg"
         with open(temp_image_path, 'wb') as f:
             f.write(image_bytes)
-        
+
         success, message = face_system.register_face(student.student_id, temp_image_path)
-        
+
         if os.path.exists(temp_image_path):
             os.remove(temp_image_path)
-        
+
         if success:
             user = User(
                 username=f"stu_{student.student_id}",
@@ -870,7 +862,7 @@ def api_register_student_with_camera():
             )
             db.session.add(user)
             db.session.commit()
-            
+
             return jsonify({
                 'success': True,
                 'message': f'تم تسجيل الطالب {name} بنجاح وتفعيل التعرف على الوجه',
@@ -882,7 +874,7 @@ def api_register_student_with_camera():
                 'success': False,
                 'error': f'تم تسجيل الطالب ولكن فشل تسجيل الوجه: {message}'
             })
-            
+
     except Exception as e:
         db.session.rollback()
         return jsonify({'success': False, 'error': str(e)})
@@ -892,17 +884,17 @@ def api_register_student_without_face():
     """تسجيل طالب جديد بدون التعرف على الوجه"""
     try:
         data = request.get_json()
-        
+
         name = data.get('name')
         phone = data.get('phone')
         birth_date = data.get('birth_date')
         college_id = data.get('college_id')
         department_id = data.get('department_id')
         level_id = data.get('level_id')
-        
+
         if not all([name, college_id, department_id, level_id]):
             return jsonify({'success': False, 'error': 'جميع الحقول مطلوبة'})
-        
+
         student = Student(
             name=name,
             phone=phone,
@@ -912,10 +904,10 @@ def api_register_student_without_face():
             level_id=level_id,
             registration_date=datetime.now(timezone.utc)
         )
-        
+
         db.session.add(student)
         db.session.flush()
-        
+
         user = User(
             username=f"stu_{student.student_id}",
             email=f"student{student.student_id}@university.edu",
@@ -926,14 +918,14 @@ def api_register_student_without_face():
         )
         db.session.add(user)
         db.session.commit()
-        
+
         return jsonify({
             'success': True,
             'message': f'تم تسجيل الطالب {name} بنجاح',
             'student_id': student.student_id,
             'note': 'يمكن إضافة التعرف على الوجه لاحقاً من صفحة إدارة الوجوه'
         })
-            
+
     except Exception as e:
         db.session.rollback()
         return jsonify({'success': False, 'error': str(e)})
@@ -944,18 +936,18 @@ def api_add_face_later():
     try:
         student_id = request.form.get('student_id')
         photo_file = request.files.get('photo')
-        
+
         if not student_id or not photo_file:
             return jsonify({'success': False, 'error': 'بيانات غير مكتملة'})
-        
+
         temp_path = f"temp_face_{student_id}_{int(time.time())}.jpg"
         photo_file.save(temp_path)
-        
+
         success, message = face_system.register_face(int(student_id), temp_path)
-        
+
         if os.path.exists(temp_path):
             os.remove(temp_path)
-        
+
         if success:
             return jsonify({
                 'success': True,
@@ -966,7 +958,7 @@ def api_add_face_later():
                 'success': False,
                 'error': message
             })
-            
+
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)})
 
@@ -979,24 +971,24 @@ def professor_dashboard():
     if 'user_id' not in session or session['user_type'] != 'professor':
         flash('يجب تسجيل الدخول كأستاذ', 'error')
         return redirect(url_for('login'))
-    
+
     try:
         user = db.session.get(User, session['user_id'])
         if not user or not user.professor_id:
             flash('بيانات الأستاذ غير موجودة', 'error')
             return redirect(url_for('login'))
-        
+
         professor_id = user.professor_id
         today = datetime.now().date()
         current_semester = "1"
         current_year = "2024-2025"
-        
+
         assigned_courses_count = CourseAssignment.query.filter_by(
             professor_id=professor_id,
             semester=current_semester,
             academic_year=current_year
         ).count()
-        
+
         total_students = db.session.query(Student).join(
             Course, Student.department_id == Course.department_id
         ).join(
@@ -1004,7 +996,7 @@ def professor_dashboard():
         ).filter(
             CourseAssignment.professor_id == professor_id
         ).distinct().count()
-        
+
         today_attendance = db.session.query(Attendance).join(
             CourseAssignment,
             Attendance.course_id == CourseAssignment.course_id
@@ -1012,15 +1004,15 @@ def professor_dashboard():
             Attendance.attendance_date == today,
             CourseAssignment.professor_id == professor_id
         ).count()
-        
+
         weekly_sessions = assigned_courses_count * 2
-        
+
         return render_template('professor_dashboard.html',
                              total_students=total_students,
                              today_attendance=today_attendance,
                              assigned_courses_count=assigned_courses_count,
                              weekly_sessions=weekly_sessions)
-                             
+
     except Exception as e:
         print(f"❌ خطأ في تحميل لوحة تحكم الأستاذ: {e}")
         flash('حدث خطأ في تحميل البيانات', 'error')
@@ -1036,9 +1028,9 @@ def professor_camera_attendance():
     if 'user_id' not in session or session['user_type'] != 'professor':
         flash('يجب تسجيل الدخول كأستاذ', 'error')
         return redirect(url_for('login'))
-    
+
     courses = Course.query.all()
-    return render_template('camera_attendance.html', 
+    return render_template('camera_attendance.html',
                          courses=courses,
                          face_recognition_available=FACE_RECOGNITION_AVAILABLE)
 
@@ -1052,32 +1044,32 @@ def api_professor_upcoming_sessions():
     try:
         if 'user_id' not in session or session['user_type'] != 'professor':
             return jsonify({'success': False, 'error': 'غير مصرح'})
-        
+
         user = db.session.get(User, session['user_id'])
         if not user or not user.professor_id:
             return jsonify({'success': False, 'error': 'بيانات الأستاذ غير موجودة'})
-        
+
         professor_id = user.professor_id
-        
+
         current_semester = "1"
         current_year = "2024-2025"
-        
+
         assignments = CourseAssignment.query.filter_by(
             professor_id=professor_id,
             semester=current_semester,
             academic_year=current_year
         ).all()
-        
+
         sessions = []
         days_ar = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس']
         times = ['08:00 - 10:00', '10:00 - 12:00', '12:00 - 14:00', '14:00 - 16:00']
-        
+
         for i, assignment in enumerate(assignments):
             course = db.session.get(Course, assignment.course_id)
             if course:
                 day_index = i % len(days_ar)
                 time_index = i % len(times)
-                
+
                 sessions.append({
                     'course_id': course.course_id,
                     'course_name': course.name,
@@ -1088,9 +1080,9 @@ def api_professor_upcoming_sessions():
                     'room_type': 'نظري' if course.course_type == 'نظري' else 'عملي',
                     'credits': course.credits
                 })
-        
+
         return jsonify({'success': True, 'sessions': sessions})
-        
+
     except Exception as e:
         print(f"❌ خطأ في جلب الحصص القادمة: {e}")
         return jsonify({'success': False, 'error': str(e)})
@@ -1101,25 +1093,25 @@ def api_professor_alerts():
     try:
         if 'user_id' not in session or session['user_type'] != 'professor':
             return jsonify({'success': False, 'error': 'غير مصرح'})
-        
+
         user = db.session.get(User, session['user_id'])
         if not user or not user.professor_id:
             return jsonify({'success': False, 'error': 'بيانات الأستاذ غير موجودة'})
-        
+
         professor_id = user.professor_id
         today = datetime.now().date()
-        
+
         alerts = []
-        
+
         # إصلاح استعلام الغيابات اليومية
         today_absences = db.session.query(Absence).join(
-            CourseAssignment, 
+            CourseAssignment,
             Absence.course_id == CourseAssignment.course_id
         ).filter(
             Absence.absence_date == today,
             CourseAssignment.professor_id == professor_id
         ).count()
-        
+
         if today_absences > 0:
             alerts.append({
                 'title': f'{today_absences} طالب متغيب اليوم',
@@ -1128,7 +1120,7 @@ def api_professor_alerts():
                 'icon_class': 'bg-danger',
                 'type': 'غياب'
             })
-        
+
         # إصلاح استعلام الطلاب ذوي الغياب المرتفع
         high_absence_query = db.session.query(
             Student.student_id
@@ -1141,9 +1133,9 @@ def api_professor_alerts():
         ).group_by(Student.student_id).having(
             db.func.count(Absence.absence_id) > 3
         )
-        
+
         high_absence_students = high_absence_query.count()
-        
+
         if high_absence_students > 0:
             alerts.append({
                 'title': f'{high_absence_students} طالب تجاوز نسبة الغياب',
@@ -1152,7 +1144,7 @@ def api_professor_alerts():
                 'icon_class': 'bg-warning',
                 'type': 'تحذير'
             })
-        
+
         # إضافة تنبيهات افتراضية
         pending_leaves = 2
         if pending_leaves > 0:
@@ -1163,7 +1155,7 @@ def api_professor_alerts():
                 'icon_class': 'bg-info',
                 'type': 'إجازة'
             })
-        
+
         unevaluated_courses = 1
         if unevaluated_courses > 0:
             alerts.append({
@@ -1173,14 +1165,14 @@ def api_professor_alerts():
                 'icon_class': 'bg-primary',
                 'type': 'نتيجة'
             })
-        
+
         return jsonify({'success': True, 'alerts': alerts})
-        
+
     except Exception as e:
         print(f"❌ خطأ في جلب التنبيهات: {e}")
         # إرجاع تنبيهات افتراضية في حالة الخطأ
         return jsonify({
-            'success': True, 
+            'success': True,
             'alerts': [{
                 'title': 'مرحباً في النظام',
                 'time': 'الآن',
@@ -1189,28 +1181,28 @@ def api_professor_alerts():
                 'type': 'معلومات'
             }]
         })
-    
+
 @app.route('/api/professor/assigned_courses')
 def api_professor_assigned_courses():
     """جلب المواد الموكلة للأستاذ"""
     try:
         if 'user_id' not in session or session['user_type'] != 'professor':
             return jsonify({'success': False, 'error': 'غير مصرح'})
-        
+
         user = db.session.get(User, session['user_id'])
         if not user or not user.professor_id:
             return jsonify({'success': False, 'error': 'بيانات الأستاذ غير موجودة'})
-        
+
         professor_id = user.professor_id
         current_semester = "1"
         current_year = "2024-2025"
-        
+
         assignments = CourseAssignment.query.filter_by(
             professor_id=professor_id,
             semester=current_semester,
             academic_year=current_year
         ).all()
-        
+
         courses_data = []
         for assignment in assignments:
             course = db.session.get(Course, assignment.course_id)
@@ -1218,12 +1210,12 @@ def api_professor_assigned_courses():
                 student_count = Student.query.filter_by(
                     department_id=course.department_id
                 ).count()
-                
+
                 today_attendance = Attendance.query.filter(
                     Attendance.course_id == course.course_id,
                     Attendance.attendance_date == datetime.now().date()
                 ).count()
-                
+
                 courses_data.append({
                     'course_id': course.course_id,
                     'course_name': course.name,
@@ -1235,9 +1227,9 @@ def api_professor_assigned_courses():
                     'semester': assignment.semester,
                     'academic_year': assignment.academic_year
                 })
-        
+
         return jsonify({'success': True, 'courses': courses_data})
-        
+
     except Exception as e:
         print(f"❌ خطأ في جلب المواد الموكلة: {e}")
         return jsonify({'success': False, 'error': str(e)})
@@ -1248,14 +1240,14 @@ def api_professor_attendance_stats():
     try:
         if 'user_id' not in session or session['user_type'] != 'professor':
             return jsonify({'success': False, 'error': 'غير مصرح'})
-        
+
         user = db.session.get(User, session['user_id'])
         if not user or not user.professor_id:
             return jsonify({'success': False, 'error': 'بيانات الأستاذ غير موجودة'})
-        
+
         professor_id = user.professor_id
         today = datetime.now().date()
-        
+
         today_attendance = db.session.query(Attendance).join(
             CourseAssignment,
             Attendance.course_id == CourseAssignment.course_id
@@ -1263,7 +1255,7 @@ def api_professor_attendance_stats():
             Attendance.attendance_date == today,
             CourseAssignment.professor_id == professor_id
         ).count()
-        
+
         total_assigned_students = db.session.query(Student).join(
             Course, Student.department_id == Course.department_id
         ).join(
@@ -1271,7 +1263,7 @@ def api_professor_attendance_stats():
         ).filter(
             CourseAssignment.professor_id == professor_id
         ).distinct().count()
-        
+
         today_absences = db.session.query(Absence).join(
             CourseAssignment,
             Absence.course_id == CourseAssignment.course_id
@@ -1279,11 +1271,11 @@ def api_professor_attendance_stats():
             Absence.absence_date == today,
             CourseAssignment.professor_id == professor_id
         ).count()
-        
+
         attendance_rate = 0
         if total_assigned_students > 0:
             attendance_rate = round((today_attendance / total_assigned_students) * 100, 1)
-        
+
         return jsonify({
             'success': True,
             'present_count': today_attendance,
@@ -1292,7 +1284,7 @@ def api_professor_attendance_stats():
             'total_students': total_assigned_students,
             'attendance_percentage': attendance_rate
         })
-        
+
     except Exception as e:
         print(f"❌ خطأ في جلب إحصائيات الحضور: {e}")
         return jsonify({'success': False, 'error': str(e)})
@@ -1303,22 +1295,22 @@ def api_professor_statistics():
     try:
         if 'user_id' not in session or session['user_type'] != 'professor':
             return jsonify({'success': False, 'error': 'غير مصرح'})
-        
+
         user = db.session.get(User, session['user_id'])
         if not user or not user.professor_id:
             return jsonify({'success': False, 'error': 'بيانات الأستاذ غير موجودة'})
-        
+
         professor_id = user.professor_id
         today = datetime.now().date()
         current_semester = "1"
         current_year = "2024-2025"
-        
+
         assigned_courses = CourseAssignment.query.filter_by(
             professor_id=professor_id,
             semester=current_semester,
             academic_year=current_year
         ).count()
-        
+
         total_students = db.session.query(Student).join(
             Course, Student.department_id == Course.department_id
         ).join(
@@ -1326,7 +1318,7 @@ def api_professor_statistics():
         ).filter(
             CourseAssignment.professor_id == professor_id
         ).distinct().count()
-        
+
         today_attendance = db.session.query(Attendance).join(
             CourseAssignment,
             Attendance.course_id == CourseAssignment.course_id
@@ -1334,9 +1326,9 @@ def api_professor_statistics():
             Attendance.attendance_date == today,
             CourseAssignment.professor_id == professor_id
         ).count()
-        
+
         weekly_sessions = assigned_courses * 2
-        
+
         monthly_absences = db.session.query(Absence).join(
             CourseAssignment,
             Absence.course_id == CourseAssignment.course_id
@@ -1344,7 +1336,7 @@ def api_professor_statistics():
             Absence.absence_date >= datetime.now().date().replace(day=1),
             CourseAssignment.professor_id == professor_id
         ).count()
-        
+
         return jsonify({
             'success': True,
             'total_students': total_students,
@@ -1353,7 +1345,7 @@ def api_professor_statistics():
             'weekly_sessions': weekly_sessions,
             'monthly_absences': monthly_absences
         })
-        
+
     except Exception as e:
         print(f"❌ خطأ في جلب الإحصائيات: {e}")
         return jsonify({'success': False, 'error': str(e)})
@@ -1375,7 +1367,7 @@ def api_students():
                 'phone': student.phone,
                 'department_id': student.department_id
             })
-        
+
         return jsonify({
             'success': True,
             'students': students_data
@@ -1393,7 +1385,7 @@ def api_live_attendance_list():
         course_id = session.get('current_course_id')
         if not course_id:
             return jsonify({'success': False, 'error': 'لا توجد جلسة نشطة'})
-        
+
         today = datetime.now().date()
         attendance_records = db.session.query(
             Attendance, Student, Course
@@ -1403,11 +1395,11 @@ def api_live_attendance_list():
             Attendance.attendance_date == today,
             Attendance.course_id == course_id
         ).order_by(Attendance.attendance_time.desc()).all()
-        
+
         attendance_list = []
         for attendance, student, course in attendance_records:
             student_photo = student.photo if student.photo and os.path.exists(student.photo) else None
-            
+
             attendance_list.append({
                 'attendance_id': attendance.attendance_id,
                 'student_id': student.student_id,
@@ -1418,12 +1410,12 @@ def api_live_attendance_list():
                 'status': attendance.status,
                 'confidence': '95%'
             })
-        
+
         total_attendance = len(attendance_list)
         course_obj = db.session.get(Course, course_id)
         total_students = Student.query.filter_by(department_id=course_obj.department_id).count() if course_obj else 0
         attendance_percentage = (total_attendance / total_students * 100) if total_students > 0 else 0
-        
+
         return jsonify({
             'success': True,
             'attendance_list': attendance_list,
@@ -1435,7 +1427,7 @@ def api_live_attendance_list():
                 'last_update': datetime.now().strftime('%H:%M:%S')
             }
         })
-        
+
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)})
 
@@ -1445,17 +1437,17 @@ def api_recognize_face_fast():
     try:
         if 'image' not in request.files:
             return jsonify({'success': False, 'error': 'لم يتم إرسال صورة'})
-        
+
         image_file = request.files['image']
-        
+
         temp_path = f"temp_recognition_{int(time.time())}.jpg"
         image_file.save(temp_path)
-        
+
         recognized_student = face_system.recognize_face(temp_path)
-        
+
         if os.path.exists(temp_path):
             os.remove(temp_path)
-        
+
         if recognized_student:
             return jsonify({
                 'success': True,
@@ -1469,7 +1461,7 @@ def api_recognize_face_fast():
                 'recognized': False,
                 'message': 'لم يتم التعرف على أي طالب'
             })
-            
+
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)})
 
@@ -1480,7 +1472,7 @@ def refresh_attendance_data():
         course_id = session.get('current_course_id')
         if not course_id:
             return jsonify({'success': False, 'error': 'لا توجد جلسة نشطة'})
-        
+
         today = datetime.now().date()
         attendance_records = db.session.query(
             Attendance, Student, Course
@@ -1490,11 +1482,11 @@ def refresh_attendance_data():
             Attendance.attendance_date == today,
             Attendance.course_id == course_id
         ).order_by(Attendance.attendance_time.desc()).all()
-        
+
         attendance_list = []
         for attendance, student, course in attendance_records:
             student_photo = student.photo if student.photo and os.path.exists(student.photo) else None
-            
+
             attendance_list.append({
                 'attendance_id': attendance.attendance_id,
                 'student_id': student.student_id,
@@ -1505,12 +1497,12 @@ def refresh_attendance_data():
                 'status': attendance.status,
                 'confidence': '95%'
             })
-        
+
         total_attendance = len(attendance_list)
         course = db.session.get(Course, course_id)
         total_students = Student.query.filter_by(department_id=course.department_id).count() if course else 0
         attendance_percentage = (total_attendance / total_students * 100) if total_students > 0 else 0
-        
+
         return jsonify({
             'success': True,
             'attendance_list': attendance_list,
@@ -1522,7 +1514,7 @@ def refresh_attendance_data():
                 'last_update': datetime.now().strftime('%H:%M:%S')
             }
         })
-        
+
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)})
 
@@ -1533,21 +1525,21 @@ def delete_all_attendance():
         course_id = session.get('current_course_id')
         if not course_id:
             return jsonify({'success': False, 'error': 'لا توجد جلسة نشطة'})
-        
+
         today = datetime.now().date()
         deleted_count = Attendance.query.filter(
             Attendance.attendance_date == today,
             Attendance.course_id == course_id
         ).delete()
-        
+
         db.session.commit()
-        
+
         return jsonify({
             'success': True,
             'message': f'تم حذف {deleted_count} سجل حضور',
             'deleted_count': deleted_count
         })
-        
+
     except Exception as e:
         db.session.rollback()
         return jsonify({'success': False, 'error': str(e)})
@@ -1559,15 +1551,15 @@ def api_delete_attendance(attendance_id):
         attendance = db.session.get(Attendance, attendance_id)
         if not attendance:
             return jsonify({'success': False, 'error': 'سجل الحضور غير موجود'})
-        
+
         db.session.delete(attendance)
         db.session.commit()
-        
+
         return jsonify({
             'success': True,
             'message': 'تم حذف سجل الحضور بنجاح'
         })
-        
+
     except Exception as e:
         db.session.rollback()
         return jsonify({'success': False, 'error': str(e)})
@@ -1579,7 +1571,7 @@ def export_attendance_excel():
         course_id = session.get('current_course_id')
         if not course_id:
             return jsonify({'success': False, 'error': 'لا توجد جلسة نشطة'})
-        
+
         today = datetime.now().date()
         attendance_records = db.session.query(
             Attendance, Student, Course, Professor
@@ -1590,7 +1582,7 @@ def export_attendance_excel():
             Attendance.attendance_date == today,
             Attendance.course_id == course_id
         ).order_by(Attendance.attendance_time.desc()).all()
-        
+
         data = []
         for attendance, student, course, professor in attendance_records:
             data.append({
@@ -1604,16 +1596,16 @@ def export_attendance_excel():
                 'الأستاذ': professor.name,
                 'طريقة التسجيل': 'التعرف الذكي'
             })
-        
+
         if not data:
             return jsonify({'success': False, 'error': 'لا توجد بيانات للتصدير'})
-        
+
         df = pd.DataFrame(data)
-        
+
         output = BytesIO()
         with pd.ExcelWriter(output, engine='openpyxl') as writer:
             df.to_excel(writer, sheet_name='قائمة الحضور', index=False)
-            
+
             worksheet = writer.sheets['قائمة الحضور']
             for column in worksheet.columns:
                 max_length = 0
@@ -1626,19 +1618,19 @@ def export_attendance_excel():
                         pass
                 adjusted_width = (max_length + 2)
                 worksheet.column_dimensions[column_letter].width = adjusted_width
-        
+
         output.seek(0)
-        
+
         course_name = course.name.replace('/', '-') if course else 'الحضور'
         filename = f"قائمة_الحضور_{today}_{course_name}.xlsx"
-        
+
         return send_file(
             output,
             mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             as_attachment=True,
             download_name=filename
         )
-        
+
     except Exception as e:
         print(f"❌ خطأ في تصدير Excel: {e}")
         return jsonify({'success': False, 'error': str(e)})
@@ -1653,11 +1645,11 @@ def api_debug_students():
     try:
         students = Student.query.all()
         students_data = []
-        
+
         for student in students:
             has_face = student.face_embedding is not None and student.photo is not None
             photo_exists = student.photo and os.path.exists(student.photo)
-            
+
             students_data.append({
                 'student_id': student.student_id,
                 'name': student.name,
@@ -1667,14 +1659,14 @@ def api_debug_students():
                 'photo_exists': photo_exists,
                 'face_data_size': len(student.face_embedding) if student.face_embedding else 0
             })
-        
+
         return jsonify({
             'success': True,
             'total_students': len(students),
             'students_with_faces': sum(1 for s in students_data if s['has_face_embedding']),
             'students': students_data
         })
-        
+
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)})
 
@@ -1684,13 +1676,13 @@ def api_reload_faces():
     try:
         global face_system
         face_system = RealFaceRecognition()
-        
+
         return jsonify({
             'success': True,
             'message': f'تم إعادة تحميل {face_system.get_registered_count()} وجه',
             'loaded_count': face_system.get_registered_count()
         })
-        
+
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)})
 
@@ -1708,16 +1700,16 @@ def head_dashboard():
     if 'user_id' not in session or session['user_type'] != 'department_head':
         flash('يجب تسجيل الدخول كرئيس قسم', 'error')
         return redirect(url_for('login'))
-    
+
     total_students = Student.query.count()
     total_professors = Professor.query.count()
     total_courses = Course.query.count()
-    
+
     today = datetime.now().date()
     today_attendance = Attendance.query.filter(
         Attendance.attendance_date == today
     ).count()
-    
+
     return render_template('head_dashboard.html',
                          total_students=total_students,
                          total_professors=total_professors,
@@ -1729,46 +1721,46 @@ def student_dashboard():
     if 'user_id' not in session or session['user_type'] != 'student':
         flash('يجب تسجيل الدخول كطالب', 'error')
         return redirect(url_for('login'))
-    
+
     try:
         # الحصول على بيانات الطالب المسجل
         user = db.session.get(User, session['user_id'])
         if not user or not user.student_id:
             flash('بيانات الطالب غير موجودة', 'error')
             return redirect(url_for('login'))
-        
+
         student = db.session.get(Student, user.student_id)
         if not student:
             flash('الطالب غير موجود', 'error')
             return redirect(url_for('login'))
-        
+
         # جلب المواد المسجل فيها الطالب
         today = datetime.now().date()
-        
+
         # جلب حضور اليوم
         today_attendance = Attendance.query.filter(
             Attendance.student_id == student.student_id,
             Attendance.attendance_date == today
         ).count()
-        
+
         # جلب الغيابات الشهرية
         start_of_month = today.replace(day=1)
         monthly_absences = Absence.query.filter(
             Absence.student_id == student.student_id,
             Absence.absence_date >= start_of_month
         ).count()
-        
+
         # جلب المواد
         courses = Course.query.filter_by(department_id=student.department_id).all()
-        
+
         # جلب آخر الحضور
         recent_attendance = Attendance.query.filter_by(
             student_id=student.student_id
         ).order_by(Attendance.attendance_date.desc()).limit(5).all()
-        
+
         # تمرير التاريخ الحالي للقالب
         current_date = datetime.now()
-        
+
         return render_template('student_dashboard.html',
                              student=student,
                              today_attendance=today_attendance,
@@ -1776,7 +1768,7 @@ def student_dashboard():
                              courses=courses,
                              recent_attendance=recent_attendance,
                              current_date=current_date)
-                             
+
     except Exception as e:
         print(f"❌ خطأ في تحميل لوحة تحكم الطالب: {e}")
         flash('حدث خطأ في تحميل البيانات', 'error')
@@ -1787,47 +1779,47 @@ def student_dashboard():
                              courses=[],
                              recent_attendance=[],
                              current_date=datetime.now())
-    
+
 @app.route('/registration/dashboard')
 def registration_dashboard():
     if 'user_id' not in session or session['user_type'] != 'registration':
         flash('يجب تسجيل الدخول كموظف تسجيل', 'error')
         return redirect(url_for('login'))
-    
+
     try:
         total_students = Student.query.count()
         today = datetime.now().date()
-        
+
         # طلاب مسجلين اليوم
         new_students_today = Student.query.filter(
             Student.registration_date >= today
         ).count()
-        
+
         # طلاب بدون وجوه
         students_without_faces = Student.query.filter(
             Student.face_embedding.is_(None)
         ).count()
-        
+
         return render_template('registration_dashboard.html',
                              total_students=total_students,
                              new_students_today=new_students_today,
                              students_without_faces=students_without_faces)
-                             
+
     except Exception as e:
         print(f"❌ خطأ في تحميل لوحة تحكم التسجيل: {e}")
         return render_template('registration_dashboard.html',
                              total_students=0,
                              new_students_today=0,
                              students_without_faces=0)
-    
+
 @app.route('/camera_attendance')
 def camera_attendance():
     if 'user_id' not in session:
         flash('يجب تسجيل الدخول أولاً', 'error')
         return redirect(url_for('login'))
-    
+
     courses = Course.query.all()
-    return render_template('camera_attendance.html', 
+    return render_template('camera_attendance.html',
                          courses=courses,
                          face_recognition_available=FACE_RECOGNITION_AVAILABLE)
 #هذه متكرر ويجب ان تبقى ولاخر تحذف
@@ -1836,9 +1828,9 @@ def face_registration():
     if 'user_id' not in session:
         flash('يجب تسجيل الدخول أولاً', 'error')
         return redirect(url_for('login'))
-    
+
     students = Student.query.all()
-    return render_template('face_registration.html', 
+    return render_template('face_registration.html',
                          students=students,
                          face_recognition_available=FACE_RECOGNITION_AVAILABLE)
 
@@ -1852,18 +1844,18 @@ def api_register_face():
     try:
         student_id = request.form.get('student_id')
         photo_file = request.files.get('photo')
-        
+
         if not student_id or not photo_file:
             return jsonify({'success': False, 'error': 'بيانات غير مكتملة'})
-        
+
         temp_path = f"temp_face_{student_id}_{int(time.time())}.jpg"
         photo_file.save(temp_path)
-        
+
         success, message = face_system.register_face(int(student_id), temp_path)
-        
+
         if os.path.exists(temp_path):
             os.remove(temp_path)
-        
+
         if success:
             return jsonify({
                 'success': True,
@@ -1874,7 +1866,7 @@ def api_register_face():
                 'success': False,
                 'error': message
             })
-            
+
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)})
 
@@ -1884,17 +1876,17 @@ def api_recognize_face():
     try:
         if 'image' not in request.files:
             return jsonify({'success': False, 'error': 'لم يتم إرسال صورة'})
-        
+
         image_file = request.files['image']
-        
+
         temp_path = f"temp_recognition_{int(time.time())}.jpg"
         image_file.save(temp_path)
-        
+
         recognized_student = face_system.recognize_face(temp_path)
-        
+
         if os.path.exists(temp_path):
             os.remove(temp_path)
-        
+
         if recognized_student:
             return jsonify({
                 'success': True,
@@ -1908,7 +1900,7 @@ def api_recognize_face():
                 'recognized': False,
                 'message': 'لم يتم التعرف على أي طالب'
             })
-            
+
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)})
 
@@ -1918,17 +1910,17 @@ def api_recognize_face_live():
     try:
         if 'image' not in request.files:
             return jsonify({'success': False, 'error': 'لم يتم إرسال صورة'})
-        
+
         image_file = request.files['image']
-        
+
         image_array = np.frombuffer(image_file.read(), np.uint8)
         frame = cv2.imdecode(image_array, cv2.IMREAD_COLOR)
-        
+
         if frame is None:
             return jsonify({'success': False, 'error': 'خطأ في معالجة الصورة'})
-        
+
         recognized_student = face_system.recognize_face_from_frame(frame)
-        
+
         if recognized_student:
             return jsonify({
                 'success': True,
@@ -1942,7 +1934,7 @@ def api_recognize_face_live():
                 'recognized': False,
                 'message': 'لم يتم التعرف على أي طالب'
             })
-            
+
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)})
 
@@ -1953,41 +1945,41 @@ def api_record_attendance_from_face():
         data = request.get_json()
         student_id = data.get('student_id')
         confidence = data.get('confidence', 0)
-        
+
         course_id = session.get('current_course_id')
         if not course_id:
             return jsonify({'success': False, 'error': 'لا توجد جلسة نشطة'})
-        
+
         if not student_id:
             return jsonify({'success': False, 'error': 'بيانات غير مكتملة'})
-        
+
         professor_id = get_valid_professor_id()
         if not professor_id:
             return jsonify({'success': False, 'error': 'لا يوجد أساتذة مسجلين في النظام'})
-        
+
         student = db.session.get(Student, student_id)
         course = db.session.get(Course, course_id)
-        
+
         if not student:
             return jsonify({'success': False, 'error': 'الطالب غير موجود'})
-        
+
         if not course:
             return jsonify({'success': False, 'error': 'المادة غير موجودة'})
-        
+
         today = datetime.now().date()
-        
+
         existing_attendance = Attendance.query.filter(
             Attendance.student_id == student_id,
             Attendance.course_id == course_id,
             Attendance.attendance_date == today
         ).first()
-        
+
         if existing_attendance:
             return jsonify({
                 'success': False,
                 'error': f'تم تسجيل حضور {student.name} مسبقاً اليوم'
             })
-        
+
         current_time = datetime.now().time()
         attendance = Attendance(
             student_id=student_id,
@@ -1998,12 +1990,12 @@ def api_record_attendance_from_face():
             status='حاضر',
             created_date=datetime.now(timezone.utc)
         )
-        
+
         db.session.add(attendance)
         db.session.commit()
-        
+
         print(f"✅ تم تسجيل حضور {student.name} للمادة {course.name} باستخدام التعرف على الوجه")
-        
+
         return jsonify({
             'success': True,
             'message': f'تم تسجيل حضور {student.name} بنجاح',
@@ -2012,7 +2004,7 @@ def api_record_attendance_from_face():
             'attendance_time': current_time.strftime('%H:%M:%S'),
             'confidence': confidence
         })
-        
+
     except Exception as e:
         db.session.rollback()
         return jsonify({'success': False, 'error': str(e)})
@@ -2023,22 +2015,22 @@ def start_camera_session():
     try:
         data = request.get_json()
         course_id = data.get('course_id')
-        
+
         if not course_id:
             return jsonify({'success': False, 'error': 'يرجى اختيار المادة'})
-        
+
         session['current_course_id'] = course_id
         session['attendance_session_started'] = True
-        
+
         course = db.session.get(Course, course_id)
         course_name = course.name if course else "المادة المختارة"
-        
+
         return jsonify({
             'success': True,
             'message': f'بدأت جلسة تسجيل الحضور للمادة: {course_name}',
             'course_id': course_id
         })
-        
+
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)})
 
@@ -2048,17 +2040,17 @@ def api_system_status():
     try:
         course_id = session.get('current_course_id')
         today = datetime.now().date()
-        
+
         total_students = Student.query.count()
         registered_faces = face_system.get_registered_count()
-        
+
         today_attendance = 0
         if course_id:
             today_attendance = Attendance.query.filter(
                 Attendance.attendance_date == today,
                 Attendance.course_id == course_id
             ).count()
-        
+
         return jsonify({
             'success': True,
             'status': {
@@ -2070,7 +2062,7 @@ def api_system_status():
                 'face_recognition_available': FACE_RECOGNITION_AVAILABLE
             }
         })
-        
+
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)})
 
@@ -2081,42 +2073,42 @@ def api_record_attendance_fast():
         data = request.get_json()
         student_id = data.get('student_id')
         confidence = data.get('confidence', 0)
-        
+
         course_id = session.get('current_course_id')
         if not course_id:
             return jsonify({'success': False, 'error': 'لا توجد جلسة نشطة'})
-        
+
         if not student_id:
             return jsonify({'success': False, 'error': 'بيانات غير مكتملة'})
-        
+
         professor_id = get_valid_professor_id()
         if not professor_id:
             return jsonify({'success': False, 'error': 'لا يوجد أساتذة مسجلين في النظام'})
-        
+
         student = db.session.get(Student, student_id)
         course = db.session.get(Course, course_id)
-        
+
         if not student:
             return jsonify({'success': False, 'error': 'الطالب غير موجود'})
-        
+
         if not course:
             return jsonify({'success': False, 'error': 'المادة غير موجودة'})
-        
+
         today = datetime.now().date()
-        
+
         # التحقق من عدم وجود تسجيل مسبق
         existing_attendance = Attendance.query.filter(
             Attendance.student_id == student_id,
             Attendance.course_id == course_id,
             Attendance.attendance_date == today
         ).first()
-        
+
         if existing_attendance:
             return jsonify({
                 'success': False,
                 'error': f'تم تسجيل حضور {student.name} مسبقاً اليوم'
             })
-        
+
         current_time = datetime.now().time()
         attendance = Attendance(
             student_id=student_id,
@@ -2127,12 +2119,12 @@ def api_record_attendance_fast():
             status='حاضر',
             created_date=datetime.now(timezone.utc)
         )
-        
+
         db.session.add(attendance)
         db.session.commit()
-        
+
         print(f"✅ تم تسجيل حضور {student.name} للمادة {course.name}")
-        
+
         return jsonify({
             'success': True,
             'message': f'تم تسجيل حضور {student.name} بنجاح',
@@ -2141,7 +2133,7 @@ def api_record_attendance_fast():
             'attendance_time': current_time.strftime('%H:%M:%S'),
             'confidence': confidence
         })
-        
+
     except Exception as e:
         db.session.rollback()
         return jsonify({'success': False, 'error': str(e)})
@@ -2152,48 +2144,48 @@ def api_manual_attendance_add():
     try:
         if 'user_id' not in session or session['user_type'] != 'professor':
             return jsonify({'success': False, 'error': 'غير مصرح - يجب تسجيل الدخول كأستاذ'})
-        
+
         data = request.get_json()
         student_id = data.get('student_id')
         course_id = data.get('course_id')
         attendance_time = data.get('attendance_time')
         notes = data.get('notes', '')
-        
+
         if not all([student_id, course_id]):
             return jsonify({'success': False, 'error': 'بيانات غير مكتملة'})
-        
+
         # التحقق من وجود الطالب والمادة
         student = db.session.get(Student, student_id)
         course = db.session.get(Course, course_id)
-        
+
         if not student:
             return jsonify({'success': False, 'error': 'الطالب غير موجود'})
-        
+
         if not course:
             return jsonify({'success': False, 'error': 'المادة غير موجودة'})
-        
+
         # الحصول على professor_id من المستخدم المسجل
         user = db.session.get(User, session['user_id'])
         professor_id = user.professor_id if user else None
-        
+
         if not professor_id:
             return jsonify({'success': False, 'error': 'بيانات الأستاذ غير موجودة'})
-        
+
         today = datetime.now().date()
-        
+
         # التحقق من عدم وجود تسجيل مسبق
         existing_attendance = Attendance.query.filter(
             Attendance.student_id == student_id,
             Attendance.course_id == course_id,
             Attendance.attendance_date == today
         ).first()
-        
+
         if existing_attendance:
             return jsonify({
                 'success': False,
                 'error': f'تم تسجيل حضور {student.name} مسبقاً اليوم'
             })
-        
+
         # استخدام الوقت المحدد أو الوقت الحالي
         if attendance_time:
             try:
@@ -2206,7 +2198,7 @@ def api_manual_attendance_add():
         else:
             attendance_date = today
             attendance_time_obj = datetime.now().time()
-        
+
         # إنشاء سجل الحضور
         attendance = Attendance(
             student_id=student_id,
@@ -2217,12 +2209,12 @@ def api_manual_attendance_add():
             status='حاضر',
             created_date=datetime.now(timezone.utc)
         )
-        
+
         db.session.add(attendance)
         db.session.commit()
-        
+
         print(f"✅ تم إضافة حضور يدوي للطالب {student.name} للمادة {course.name}")
-        
+
         return jsonify({
             'success': True,
             'message': f'تم تسجيل حضور {student.name} يدوياً بنجاح',
@@ -2231,7 +2223,7 @@ def api_manual_attendance_add():
             'attendance_time': attendance_time_obj.strftime('%H:%M:%S'),
             'method': 'يدوي'
         })
-        
+
     except Exception as e:
         db.session.rollback()
         print(f"❌ خطأ في الإضافة اليدوية: {e}")
@@ -2245,19 +2237,19 @@ def api_start_bulk_session():
     try:
         if 'user_id' not in session or session['user_type'] != 'professor':
             return jsonify({'success': False, 'error': 'غير مصرح'})
-        
+
         data = request.get_json()
         course_id = data.get('course_id')
         method = data.get('method', 'automatic')
         duration = data.get('duration', 15)
-        
+
         if not course_id:
             return jsonify({'success': False, 'error': 'يرجى اختيار المادة'})
-        
+
         course = db.session.get(Course, course_id)
         if not course:
             return jsonify({'success': False, 'error': 'المادة غير موجودة'})
-        
+
         # حفظ إعدادات الجلسة
         session['bulk_session'] = {
             'course_id': course_id,
@@ -2265,14 +2257,14 @@ def api_start_bulk_session():
             'duration': duration,
             'start_time': datetime.now(timezone.utc).isoformat()
         }
-        
+
         return jsonify({
             'success': True,
             'session': session['bulk_session'],
             'course_name': course.name,
             'message': 'بدأت جلسة التسجيل الجماعي'
         })
-        
+
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)})
 
@@ -2283,17 +2275,17 @@ def api_class_students():
         course_id = request.args.get('course_id')
         if not course_id:
             return jsonify({'success': False, 'error': 'يرجى تحديد المادة'})
-        
+
         course = db.session.get(Course, course_id)
         if not course:
             return jsonify({'success': False, 'error': 'المادة غير موجودة'})
-        
+
         # جلب الطلاب الذين ينتمون لنفس قسم المادة
         students = Student.query.filter_by(department_id=course.department_id).all()
-        
+
         today = datetime.now().date()
         students_data = []
-        
+
         for student in students:
             # التحقق من وجود تسجيل حضور اليوم
             attendance = Attendance.query.filter(
@@ -2301,7 +2293,7 @@ def api_class_students():
                 Attendance.course_id == course_id,
                 Attendance.attendance_date == today
             ).first()
-            
+
             students_data.append({
                 'student_id': student.student_id,
                 'name': student.name,
@@ -2309,13 +2301,13 @@ def api_class_students():
                 'attendance_recorded': attendance is not None,
                 'attendance_time': attendance.attendance_time.strftime('%H:%M') if attendance else None
             })
-        
+
         return jsonify({
             'success': True,
             'students': students_data,
             'total_count': len(students_data)
         })
-        
+
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)})
 
@@ -2325,22 +2317,22 @@ def api_bulk_mark_present():
     try:
         if 'user_id' not in session or session['user_type'] != 'professor':
             return jsonify({'success': False, 'error': 'غير مصرح'})
-        
+
         data = request.get_json()
         student_ids = data.get('student_ids', [])
         course_id = data.get('course_id')
-        
+
         if not student_ids or not course_id:
             return jsonify({'success': False, 'error': 'بيانات غير مكتملة'})
-        
+
         professor_id = get_valid_professor_id()
         if not professor_id:
             return jsonify({'success': False, 'error': 'بيانات الأستاذ غير موجودة'})
-        
+
         today = datetime.now().date()
         current_time = datetime.now().time()
         registered_count = 0
-        
+
         for student_id in student_ids:
             # التحقق من عدم وجود تسجيل مسبق
             existing = Attendance.query.filter(
@@ -2348,7 +2340,7 @@ def api_bulk_mark_present():
                 Attendance.course_id == course_id,
                 Attendance.attendance_date == today
             ).first()
-            
+
             if not existing:
                 attendance = Attendance(
                     student_id=student_id,
@@ -2361,15 +2353,15 @@ def api_bulk_mark_present():
                 )
                 db.session.add(attendance)
                 registered_count += 1
-        
+
         db.session.commit()
-        
+
         return jsonify({
             'success': True,
             'registered_count': registered_count,
             'message': f'تم تسجيل {registered_count} طالب كحاضرين'
         })
-        
+
     except Exception as e:
         db.session.rollback()
         return jsonify({'success': False, 'error': str(e)})
@@ -2381,16 +2373,16 @@ def api_export_bulk_report():
         course_id = request.args.get('course_id')
         if not course_id:
             return jsonify({'success': False, 'error': 'يرجى تحديد المادة'})
-        
+
         course = db.session.get(Course, course_id)
         if not course:
             return jsonify({'success': False, 'error': 'المادة غير موجودة'})
-        
+
         today = datetime.now().date()
-        
+
         # جلب جميع طلاب القسم
         students = Student.query.filter_by(department_id=course.department_id).all()
-        
+
         data = []
         for student in students:
             attendance = Attendance.query.filter(
@@ -2398,7 +2390,7 @@ def api_export_bulk_report():
                 Attendance.course_id == course_id,
                 Attendance.attendance_date == today
             ).first()
-            
+
             data.append({
                 'الرقم التسلسلي': student.student_id,
                 'اسم الطالب': student.name,
@@ -2407,16 +2399,16 @@ def api_export_bulk_report():
                 'وقت التسجيل': attendance.attendance_time.strftime('%H:%M:%S') if attendance else '--:--:--',
                 'طريقة التسجيل': attendance.status if attendance else 'لم يسجل'
             })
-        
+
         if not data:
             return jsonify({'success': False, 'error': 'لا توجد بيانات للتصدير'})
-        
+
         df = pd.DataFrame(data)
-        
+
         output = BytesIO()
         with pd.ExcelWriter(output, engine='openpyxl') as writer:
             df.to_excel(writer, sheet_name='تقرير الحضور', index=False)
-            
+
             worksheet = writer.sheets['تقرير الحضور']
             for column in worksheet.columns:
                 max_length = 0
@@ -2429,18 +2421,18 @@ def api_export_bulk_report():
                         pass
                 adjusted_width = (max_length + 2)
                 worksheet.column_dimensions[column_letter].width = adjusted_width
-        
+
         output.seek(0)
-        
+
         filename = f"تقرير_الحضور_{today}_{course.name.replace('/', '-')}.xlsx"
-        
+
         return send_file(
             output,
             mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             as_attachment=True,
             download_name=filename
         )
-        
+
     except Exception as e:
         print(f"❌ خطأ في تصدير التقرير: {e}")
         return jsonify({'success': False, 'error': str(e)})
@@ -2451,10 +2443,10 @@ def bulk_attendance():
     if 'user_id' not in session or session['user_type'] != 'professor':
         flash('يجب تسجيل الدخول كأستاذ', 'error')
         return redirect(url_for('login'))
-    
+
     courses = Course.query.all()
     current_date = datetime.now().strftime('%Y-%m-%d')
-    
+
     return render_template('bulk_attendance.html',
                          courses=courses,
                          current_date=current_date,
@@ -2466,11 +2458,11 @@ def completed_courses():
     if 'user_id' not in session:
         flash('يجب تسجيل الدخول أولاً', 'error')
         return redirect(url_for('login'))
-    
+
     students = Student.query.all()
     courses = Course.query.all()
     levels = Level.query.all()
-    
+
     completed_courses_data = db.session.query(
         CompletedCourses,
         Student,
@@ -2480,7 +2472,7 @@ def completed_courses():
     ).join(Course, CompletedCourses.course_id == Course.course_id
     ).join(Level, CompletedCourses.level_id == Level.level_id
     ).all()
-    
+
     return render_template('completed_courses.html',
                          students=students,
                          courses=courses,
@@ -2493,25 +2485,25 @@ def student_promotion():
     if 'user_id' not in session:
         flash('يجب تسجيل الدخول أولاً', 'error')
         return redirect(url_for('login'))
-    
+
     students = Student.query.all()
     levels = Level.query.all()
-    
+
     promotions = StudentPromotions.query.all()
-    
+
     promotions_data = []
     for promotion in promotions:
         student = db.session.get(Student, promotion.student_id)
         current_level = db.session.get(Level, promotion.current_level_id)
         new_level = db.session.get(Level, promotion.new_level_id)
-        
+
         promotions_data.append({
             'promotion': promotion,
             'student': student,
             'current_level': current_level,
             'new_level': new_level
         })
-    
+
     return render_template('student_promotion.html',
                          students=students,
                          levels=levels,
@@ -2523,11 +2515,11 @@ def student_results():
     if 'user_id' not in session:
         flash('يجب تسجيل الدخول أولاً', 'error')
         return redirect(url_for('login'))
-    
+
     students = Student.query.all()
     courses = Course.query.all()
     levels = Level.query.all()
-    
+
     results_data = db.session.query(
         StudentResults,
         Student,
@@ -2537,7 +2529,7 @@ def student_results():
     ).join(Course, StudentResults.course_id == Course.course_id
     ).join(Level, StudentResults.level_id == Level.level_id
     ).all()
-    
+
     return render_template('student_results.html',
                          students=students,
                          courses=courses,
@@ -2554,9 +2546,9 @@ def register_student():
     colleges = College.query.all()
     departments = Department.query.all()
     levels = Level.query.all()
-    return render_template('register_student.html', 
-                         colleges=colleges, 
-                         departments=departments, 
+    return render_template('register_student.html',
+                         colleges=colleges,
+                         departments=departments,
                          levels=levels)
 
 @app.route('/absences')
@@ -2564,7 +2556,7 @@ def absences():
     departments = Department.query.all()
     students = Student.query.all()
     courses = Course.query.all()
-    return render_template('absences.html', 
+    return render_template('absences.html',
                          departments=departments,
                          students=students,
                          courses=courses)
@@ -2574,41 +2566,41 @@ def add_course():
     if 'user_id' not in session or session['user_type'] != 'department_head':
         flash('يجب تسجيل الدخول كرئيس قسم', 'error')
         return redirect(url_for('login'))
-    
+
     if request.method == 'POST':
         try:
             name = request.form['name']
             course_type = request.form['type']
             credits = int(request.form['credits'])
             department_id = int(request.form['department_id'])
-            
+
             allowed_types = ['نظري', 'عملي']
             if course_type not in allowed_types:
                 flash('نوع المادة غير مسموح. المسموح: نظري، عملي', 'error')
                 return redirect('/add_course')
-            
+
             course = Course(
                 name=name,
                 course_type=course_type,
                 credits=credits,
                 department_id=department_id
             )
-            
+
             db.session.add(course)
             db.session.commit()
-            
+
             flash('تم إضافة المادة بنجاح', 'success')
             return redirect('/head/dashboard')
-            
+
         except Exception as e:
             db.session.rollback()
             flash(f'حدث خطأ أثناء إضافة المادة: {str(e)}', 'error')
-    
+
     departments = Department.query.all()
     allowed_types = ['نظري', 'عملي']
-    
-    return render_template('add_course.html', 
-                         departments=departments, 
+
+    return render_template('add_course.html',
+                         departments=departments,
                          allowed_types=allowed_types)
 
 @app.route('/add_professor', methods=['GET', 'POST'])
@@ -2616,7 +2608,7 @@ def add_professor():
     if 'user_id' not in session or session['user_type'] != 'department_head':
         flash('يجب تسجيل الدخول كرئيس قسم', 'error')
         return redirect(url_for('login'))
-    
+
     if request.method == 'POST':
         try:
             name = request.form['name']
@@ -2647,7 +2639,7 @@ def add_professor():
                 qualification=qualification,
                 department_id=department_id
             )
-            
+
             db.session.add(professor)
             db.session.commit()
 
@@ -2659,7 +2651,7 @@ def add_professor():
                 professor_id=professor.professor_id,
                 department_id=department_id
             )
-            
+
             db.session.add(user)
             db.session.commit()
 
@@ -2670,7 +2662,7 @@ def add_professor():
             db.session.rollback()
             flash(f'حدث خطأ أثناء إضافة الأستاذ: {str(e)}', 'error')
             return redirect('/add_professor')
-    
+
     departments = Department.query.all()
     return render_template('add_professor.html', departments=departments)
 
@@ -2679,17 +2671,17 @@ def course_assignment():
     if 'user_id' not in session or session['user_type'] != 'department_head':
         flash('يجب تسجيل الدخول كرئيس قسم', 'error')
         return redirect(url_for('login'))
-    
+
     professors = Professor.query.all()
     courses = Course.query.all()
-    
+
     assignments = db.session.query(CourseAssignment).options(
         db.joinedload(CourseAssignment.course),
         db.joinedload(CourseAssignment.professor)
     ).all()
-    
-    return render_template('course_assignment.html', 
-                         professors=professors, 
+
+    return render_template('course_assignment.html',
+                         professors=professors,
                          courses=courses,
                          assignments=assignments)
 
@@ -2716,12 +2708,12 @@ def student_management():
     if 'user_id' not in session:
         flash('يجب تسجيل الدخول أولاً', 'error')
         return redirect(url_for('login'))
-    
+
     students = Student.query.all()
     departments = Department.query.all()
     colleges = College.query.all()
     levels = Level.query.all()
-    
+
     return render_template('student_management.html',
                          students=students,
                          departments=departments,
@@ -2733,13 +2725,13 @@ def api_student_promotions():
     """جلب بيانات ترفيع الطلاب"""
     try:
         promotions = StudentPromotions.query.all()
-        
+
         data = []
         for promotion in promotions:
             student = db.session.get(Student, promotion.student_id)
             current_level = db.session.get(Level, promotion.current_level_id)
             new_level = db.session.get(Level, promotion.new_level_id)
-            
+
             data.append({
                 'promotion_id': promotion.promotion_id,
                 'student_name': student.name if student else 'غير معروف',
@@ -2751,9 +2743,9 @@ def api_student_promotions():
                 'notes': promotion.notes or '',
                 'promotion_date': promotion.promotion_date.strftime('%Y-%m-%d') if promotion.promotion_date else ''
             })
-        
+
         return jsonify({'success': True, 'data': data})
-        
+
     except Exception as e:
         print(f"❌ خطأ في جلب بيانات الترفيع: {e}")
         return jsonify({'success': False, 'error': str(e)})
@@ -2767,68 +2759,57 @@ def api_promote_student():
         current_level_id = data.get('current_level_id')
         new_level_id = data.get('new_level_id')
         academic_year = data.get('academic_year', datetime.now().year)
-        
+
         print(f"🔍 بيانات الاستلام: student_id={student_id}, current_level={current_level_id}, new_level={new_level_id}")
-        
+
         if not all([student_id, current_level_id, new_level_id]):
             return jsonify({'success': False, 'error': 'بيانات غير مكتملة'})
-        
+
         student = db.session.get(Student, student_id)
         current_level = db.session.get(Level, current_level_id)
         new_level = db.session.get(Level, new_level_id)
-        
+
         if not student:
             return jsonify({'success': False, 'error': f'الطالب غير موجود (ID: {student_id})'})
         if not current_level:
             return jsonify({'success': False, 'error': f'المستوى الحالي غير موجود (ID: {current_level_id})'})
         if not new_level:
             return jsonify({'success': False, 'error': f'المستوى الجديد غير موجود (ID: {new_level_id})'})
-        
+
         if int(current_level_id) >= int(new_level_id):
             return jsonify({'success': False, 'error': 'المستوى الجديد يجب أن يكون أعلى من المستوى الحالي'})
-        
+
         try:
-            db.session.execute(
-                db.text("UPDATE Students SET level_id = :new_level WHERE student_id = :student_id"),
-                {"new_level": new_level_id, "student_id": student_id}
+            # Update student's level using the ORM
+            student.level_id = new_level_id
+
+            # Create promotion record using the ORM
+            new_promotion = StudentPromotions(
+                student_id=student_id,
+                current_level_id=current_level_id,
+                new_level_id=new_level_id,
+                academic_year=academic_year,
+                status="موافق عليه",
+                notes=f"تم الترفيع من {current_level.level_name} إلى {new_level.level_name}"
             )
-            
-            try:
-                insert_query = """
-                INSERT INTO StudentPromotions 
-                (student_id, current_level_id, new_level_id, academic_year, promotion_date, status, notes) 
-                VALUES (:student_id, :current_level_id, :new_level_id, :academic_year, GETDATE(), :status, :notes)
-                """
-                
-                db.session.execute(
-                    db.text(insert_query),
-                    {
-                        "student_id": student_id,
-                        "current_level_id": current_level_id,
-                        "new_level_id": new_level_id,
-                        "academic_year": academic_year,
-                        "status": "موافق عليه",
-                        "notes": f"تم الترفيع من {current_level.level_name} إلى {new_level.level_name}"
-                    }
-                )
-                print("✅ تم إضافة سجل الترفيع بنجاح")
-            except Exception as insert_error:
-                print(f"⚠️  لم يتم إضافة سجل الترفيع: {insert_error}")
-            
+            db.session.add(new_promotion)
+
+            # Commit the transaction
             db.session.commit()
-            
+
+            print("✅ تم إضافة سجل الترفيع بنجاح")
             print(f"✅ تم ترفيع الطالب {student.name} بنجاح")
-            
+
             return jsonify({
                 'success': True,
                 'message': f'تم ترفيع الطالب {student.name} من {current_level.level_name} إلى {new_level.level_name} بنجاح'
             })
-            
-        except Exception as sql_error:
+
+        except Exception as e:
             db.session.rollback()
-            print(f"❌ خطأ SQL: {sql_error}")
-            return jsonify({'success': False, 'error': f'خطأ في قاعدة البيانات: {str(sql_error)}'})
-        
+            print(f"❌ خطأ في ترفيع الطالب: {e}")
+            return jsonify({'success': False, 'error': f'خطأ في قاعدة البيانات: {str(e)}'})
+
     except Exception as e:
         db.session.rollback()
         print(f"❌ خطأ عام في ترفيع الطالب: {e}")
@@ -2847,12 +2828,12 @@ def api_student_results():
         ).join(Course, StudentResults.course_id == Course.course_id
         ).join(Level, StudentResults.level_id == Level.level_id
         ).all()
-        
+
         data = []
         for result, student, course, level in results:
             grade_text = get_grade_text(result.grade)
             status = 'ناجح' if result.passed else 'راسب'
-            
+
             data.append({
                 'result_id': result.result_id,
                 'student_name': student.name,
@@ -2866,9 +2847,9 @@ def api_student_results():
                 'status': status,
                 'academic_year': result.academic_year
             })
-        
+
         return jsonify({'success': True, 'data': data})
-        
+
     except Exception as e:
         print(f"❌ خطأ في جلب النتائج: {e}")
         return jsonify({'success': False, 'error': str(e)})
@@ -2885,33 +2866,33 @@ def api_add_student_result():
         semester = data.get('semester')
         group_type = data.get('group_type')
         academic_year = data.get('academic_year', datetime.now().year)
-        
+
         if not all([student_id, course_id, level_id, grade, semester]):
             return jsonify({'success': False, 'error': 'بيانات غير مكتملة'})
-        
+
         student = db.session.get(Student, student_id)
         course = db.session.get(Course, course_id)
         level = db.session.get(Level, level_id)
-        
+
         if not student:
             return jsonify({'success': False, 'error': 'الطالب غير موجود'})
         if not course:
             return jsonify({'success': False, 'error': 'المادة غير موجودة'})
         if not level:
             return jsonify({'success': False, 'error': 'المستوى غير موجود'})
-        
+
         existing = StudentResults.query.filter_by(
             student_id=student_id,
             course_id=course_id,
             semester=semester,
             academic_year=academic_year
         ).first()
-        
+
         if existing:
             return jsonify({'success': False, 'error': 'النتيجة مسجلة مسبقاً لنفس الفصل الدراسي'})
-        
+
         passed = float(grade) >= 60
-        
+
         result = StudentResults(
             student_id=student_id,
             course_id=course_id,
@@ -2922,15 +2903,15 @@ def api_add_student_result():
             grade=float(grade),
             passed=passed
         )
-        
+
         db.session.add(result)
         db.session.commit()
-        
+
         return jsonify({
             'success': True,
             'message': f'تم إضافة نتيجة الطالب {student.name} في مادة {course.name} بنجاح'
         })
-        
+
     except Exception as e:
         db.session.rollback()
         print(f"❌ خطأ في إضافة النتيجة: {e}")
@@ -2949,7 +2930,7 @@ def api_completed_courses():
         ).join(Course, CompletedCourses.course_id == Course.course_id
         ).join(Level, CompletedCourses.level_id == Level.level_id
         ).all()
-        
+
         data = []
         for completed, student, course, level in completed_courses:
             data.append({
@@ -2962,9 +2943,9 @@ def api_completed_courses():
                 'attendance_required': 'نعم' if completed.attendance_required else 'لا',
                 'status': 'مكتمل'
             })
-        
+
         return jsonify({'success': True, 'data': data})
-        
+
     except Exception as e:
         print(f"❌ خطأ في جلب المواد المستوفية: {e}")
         return jsonify({'success': False, 'error': str(e)})
@@ -2977,30 +2958,30 @@ def api_complete_course():
         student_id = data.get('student_id')
         course_id = data.get('course_id')
         level_id = data.get('level_id')
-        
+
         if not all([student_id, course_id, level_id]):
             return jsonify({'success': False, 'error': 'بيانات غير مكتملة'})
-        
+
         student = db.session.get(Student, student_id)
         course = db.session.get(Course, course_id)
         level = db.session.get(Level, level_id)
-        
+
         if not student:
             return jsonify({'success': False, 'error': 'الطالب غير موجود'})
         if not course:
             return jsonify({'success': False, 'error': 'المادة غير موجودة'})
         if not level:
             return jsonify({'success': False, 'error': 'المستوى غير موجود'})
-        
+
         existing = CompletedCourses.query.filter_by(
             student_id=student_id,
             course_id=course_id,
             level_id=level_id
         ).first()
-        
+
         if existing:
             return jsonify({'success': False, 'error': 'المادة مكتملة مسبقاً للطالب'})
-        
+
         completed_course = CompletedCourses(
             student_id=student_id,
             course_id=course_id,
@@ -3009,15 +2990,15 @@ def api_complete_course():
             completed_by=session.get('user_id'),
             attendance_required=True
         )
-        
+
         db.session.add(completed_course)
         db.session.commit()
-        
+
         return jsonify({
             'success': True,
             'message': f'تم إكمال المادة {course.name} للطالب {student.name} بنجاح'
         })
-        
+
     except Exception as e:
         db.session.rollback()
         print(f"❌ خطأ في إكمال المادة: {e}")
@@ -3033,7 +3014,7 @@ def api_register_student():
         college_id = request.form.get('college_id', 1)
         department_id = request.form.get('department_id', 1)
         level_id = request.form.get('level_id', 1)
-        
+
         student = Student(
             name=name,
             phone=phone,
@@ -3042,16 +3023,16 @@ def api_register_student():
             department_id=department_id,
             level_id=level_id
         )
-        
+
         db.session.add(student)
         db.session.commit()
-        
+
         return jsonify({
             'success': True,
             'message': 'تم تسجيل الطالب بنجاح!',
             'student_id': student.student_id
         })
-            
+
     except Exception as e:
         return jsonify({
             'success': False,
@@ -3065,23 +3046,23 @@ def api_get_student(student_id):
         student = db.session.get(Student, student_id)
         if not student:
             return jsonify({'success': False, 'error': 'الطالب غير موجود'})
-        
+
         college_name = "غير محدد"
-        department_name = "غير محدد" 
+        department_name = "غير محدد"
         level_name = "غير محدد"
-        
+
         if student.college_id:
             college = db.session.get(College, student.college_id)
             college_name = college.name if college else "غير محدد"
-        
+
         if student.department_id:
             department = db.session.get(Department, student.department_id)
             department_name = department.name if department else "غير محدد"
-        
+
         if student.level_id:
             level = db.session.get(Level, student.level_id)
             level_name = level.level_name if level else "غير محدد"
-        
+
         student_data = {
             'student_id': student.student_id,
             'name': student.name,
@@ -3096,12 +3077,12 @@ def api_get_student(student_id):
             'registration_date': student.registration_date.strftime('%Y-%m-%d') if student.registration_date else '',
             'has_photo': bool(student.photo and os.path.exists(student.photo))
         }
-        
+
         return jsonify({
             'success': True,
             'student': student_data
         })
-        
+
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)})
 
@@ -3112,45 +3093,45 @@ def api_update_student(student_id):
         data = request.get_json()
         if not data:
             return jsonify({'success': False, 'error': 'لا توجد بيانات للتحديث'})
-        
+
         student = db.session.get(Student, student_id)
         if not student:
             return jsonify({'success': False, 'error': 'الطالب غير موجود'})
-        
+
         update_fields = []
-        
+
         if 'name' in data and data['name']:
             student.name = data['name']
             update_fields.append('الاسم')
-        
+
         if 'phone' in data:
             student.phone = data['phone'] if data['phone'] else None
             update_fields.append('الهاتف')
-        
+
         if 'birth_date' in data and data['birth_date']:
             try:
                 student.birth_date = datetime.strptime(data['birth_date'], '%Y-%m-%d').date()
                 update_fields.append('تاريخ الميلاد')
             except ValueError:
                 return jsonify({'success': False, 'error': 'صيغة تاريخ الميلاد غير صحيحة'})
-        
+
         if 'college_id' in data and data['college_id']:
             student.college_id = int(data['college_id'])
             update_fields.append('الكلية')
-        
+
         if 'department_id' in data and data['department_id']:
             student.department_id = int(data['department_id'])
             update_fields.append('القسم')
-        
+
         if 'level_id' in data and data['level_id']:
             student.level_id = int(data['level_id'])
             update_fields.append('المستوى')
-        
+
         if not update_fields:
             return jsonify({'success': False, 'error': 'لم يتم تحديد أي حقول للتحديث'})
-        
+
         db.session.commit()
-        
+
         return jsonify({
             'success': True,
             'message': f'تم تحديث {", ".join(update_fields)} بنجاح',
@@ -3165,7 +3146,7 @@ def api_update_student(student_id):
                 'level_id': student.level_id
             }
         })
-        
+
     except Exception as e:
         db.session.rollback()
         return jsonify({'success': False, 'error': f'خطأ في التحديث: {str(e)}'})
@@ -3177,16 +3158,16 @@ def api_delete_student(student_id):
         student = db.session.get(Student, student_id)
         if not student:
             return jsonify({'success': False, 'error': 'الطالب غير موجود'})
-        
+
         student_name = student.name
-        
+
         attendance_count = Attendance.query.filter_by(student_id=student_id).count()
         absence_count = Absence.query.filter_by(student_id=student_id).count()
         user_count = User.query.filter_by(student_id=student_id).count()
-        
+
         if attendance_count > 0 or absence_count > 0 or user_count > 0:
             return jsonify({
-                'success': False, 
+                'success': False,
                 'error': 'لا يمكن حذف الطالب لأنه لديه سجلات مرتبطة',
                 'dependencies': {
                     'attendance_records': attendance_count,
@@ -3194,29 +3175,29 @@ def api_delete_student(student_id):
                     'user_accounts': user_count
                 }
             })
-        
+
         if student.photo and os.path.exists(student.photo):
             try:
                 os.remove(student.photo)
                 print(f"🗑️  تم حذف صورة الطالب: {student.photo}")
             except Exception as e:
                 print(f"⚠️  لم يتم حذف الصورة: {e}")
-        
+
         student_key = f"{student_id}_{student.name}"
         if student_key in face_system.known_faces:
             del face_system.known_faces[student_key]
             print(f"🗑️  تم حذف الطالب من نظام التعرف على الوجوه")
-        
+
         db.session.delete(student)
         db.session.commit()
-        
+
         safe_print_arabic(f"✅ تم حذف الطالب: {student_name}")
-        
+
         return jsonify({
             'success': True,
             'message': f'تم حذف الطالب {student_name} بنجاح'
         })
-        
+
     except Exception as e:
         db.session.rollback()
         return jsonify({'success': False, 'error': f'خطأ في الحذف: {str(e)}'})
@@ -3226,25 +3207,25 @@ def api_export_students():
     """تصدير قائمة الطلاب إلى Excel"""
     try:
         students = Student.query.all()
-        
+
         data = []
         for student in students:
             department_name = "غير محدد"
             college_name = "غير محدد"
             level_name = "غير محدد"
-            
+
             if student.department_id:
                 department = db.session.get(Department, student.department_id)
                 department_name = department.name if department else "غير محدد"
-                
+
                 if department and department.college_id:
                     college = db.session.get(College, department.college_id)
                     college_name = college.name if college else "غير محدد"
-            
+
             if student.level_id:
                 level = db.session.get(Level, student.level_id)
                 level_name = level.level_name if level else "غير محدد"
-            
+
             data.append({
                 'رقم القيد': student.student_id,
                 'اسم الطالب': student.name,
@@ -3256,16 +3237,16 @@ def api_export_students():
                 'تاريخ التسجيل': student.registration_date.strftime('%Y-%m-%d') if student.registration_date else '-',
                 'لديه صورة': 'نعم' if student.photo else 'لا'
             })
-        
+
         if not data:
             return jsonify({'success': False, 'error': 'لا توجد بيانات للتصدير'})
-        
+
         df = pd.DataFrame(data)
-        
+
         output = BytesIO()
         with pd.ExcelWriter(output, engine='openpyxl') as writer:
             df.to_excel(writer, sheet_name='قائمة الطلاب', index=False)
-            
+
             worksheet = writer.sheets['قائمة الطلاب']
             for column in worksheet.columns:
                 max_length = 0
@@ -3278,18 +3259,18 @@ def api_export_students():
                         pass
                 adjusted_width = (max_length + 2)
                 worksheet.column_dimensions[column_letter].width = adjusted_width
-        
+
         output.seek(0)
-        
+
         filename = f"قائمة_الطلاب_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
-        
+
         return send_file(
             output,
             mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             as_attachment=True,
             download_name=filename
         )
-        
+
     except Exception as e:
         print(f"❌ خطأ في تصدير الطلاب: {e}")
         return jsonify({'success': False, 'error': str(e)})
@@ -3301,13 +3282,13 @@ def api_statistics():
         total_students = Student.query.count()
         total_professors = Professor.query.count()
         total_courses = Course.query.count()
-        
+
         today_attendance = Attendance.query.filter(
             Attendance.attendance_date == datetime.now().date()
         ).count()
-        
+
         attendance_rate = (today_attendance / total_students * 100) if total_students > 0 else 0
-        
+
         return jsonify({
             'total_students': total_students,
             'total_professors': total_professors,
@@ -3326,7 +3307,7 @@ def filter_absences():
         from_date = data.get('from_date')
         to_date = data.get('to_date')
         department_id = data.get('department_id')
-        
+
         query = db.session.query(
             Absence,
             Student,
@@ -3339,20 +3320,20 @@ def filter_absences():
         ).join(
             Department, Student.department_id == Department.department_id
         )
-        
+
         if from_date:
             from_date_obj = datetime.strptime(from_date, '%Y-%m-%d').date()
             query = query.filter(Absence.absence_date >= from_date_obj)
-        
+
         if to_date:
             to_date_obj = datetime.strptime(to_date, '%Y-%m-%d').date()
             query = query.filter(Absence.absence_date <= to_date_obj)
-        
+
         if department_id and department_id != "":
             query = query.filter(Student.department_id == department_id)
-        
+
         results = query.order_by(Absence.absence_date.desc()).all()
-        
+
         absences_data = []
         for absence, student, course, department in results:
             absences_data.append({
@@ -3365,9 +3346,9 @@ def filter_absences():
                 'excuse_reason': absence.excuse_reason or '-',
                 'department': department.name
             })
-        
+
         return jsonify({'success': True, 'data': absences_data, 'total': len(absences_data)})
-        
+
     except Exception as e:
         print(f"Error in filter_absences: {str(e)}")
         return jsonify({'success': False, 'error': str(e), 'data': []})
@@ -3387,7 +3368,7 @@ def api_course_assignments():
         for assignment in assignments:
             course = db.session.get(Course, assignment.course_id)
             professor = db.session.get(Professor, assignment.professor_id)
-            
+
             if course and professor:
                 assignments_data.append({
                     'assignment_id': assignment.assignment_id,
@@ -3421,10 +3402,10 @@ def api_assign_course():
 
         course = db.session.get(Course, course_id)
         professor = db.session.get(Professor, professor_id)
-        
+
         if not course:
             return jsonify({'success': False, 'error': 'المادة غير موجودة'})
-        
+
         if not professor:
             return jsonify({'success': False, 'error': 'الأستاذ غير موجود'})
 
@@ -3474,25 +3455,25 @@ def api_get_users():
                 'created_at': user.created_at.isoformat() if user.created_at else None,
                 'last_login': user.last_login.isoformat() if user.last_login else None
             }
-            
+
             # إضافة معلومات إضافية بناءً على نوع المستخدم
             if user.user_type == 'professor' and user.professor_id:
                 professor = db.session.get(Professor, user.professor_id)
                 if professor:
                     user_info['professor_name'] = professor.name
                     user_info['professor_code'] = professor.professor_code
-            
+
             elif user.user_type == 'student' and user.student_id:
                 student = db.session.get(Student, user.student_id)
                 if student:
                     user_info['student_name'] = student.name
                     user_info['student_id'] = student.student_id
-            
+
             elif user.user_type == 'department_head':
                 user_info['head_name'] = 'رئيس القسم'
-            
+
             users_data.append(user_info)
-        
+
         return jsonify({'success': True, 'users': users_data})
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)})
@@ -3502,23 +3483,23 @@ def api_add_user():
     """إضافة مستخدم جديد"""
     try:
         data = request.get_json()
-        
+
         # التحقق من البيانات المطلوبة
         required_fields = ['username', 'email', 'password', 'user_type']
         for field in required_fields:
             if not data.get(field):
                 return jsonify({'success': False, 'error': f'حقل {field} مطلوب'})
-        
+
         # التحقق من البريد الإلكتروني المكرر
         existing_user = User.query.filter_by(email=data['email']).first()
         if existing_user:
             return jsonify({'success': False, 'error': 'البريد الإلكتروني مسجل مسبقاً'})
-        
+
         # التحقق من اسم المستخدم المكرر
         existing_username = User.query.filter_by(username=data['username']).first()
         if existing_username:
             return jsonify({'success': False, 'error': 'اسم المستخدم مسجل مسبقاً'})
-        
+
         user = User(
             username=data['username'],
             email=data['email'],
@@ -3529,12 +3510,12 @@ def api_add_user():
             student_id=data.get('student_id'),
             active=data.get('active', True)
         )
-        
+
         db.session.add(user)
         db.session.commit()
-        
+
         return jsonify({
-            'success': True, 
+            'success': True,
             'message': 'تم إضافة المستخدم بنجاح',
             'user_id': user.user_id
         })
@@ -3672,14 +3653,14 @@ def api_head_pending_leaves():
     try:
         if 'user_id' not in session or session['user_type'] != 'department_head':
             return jsonify({'success': False, 'error': 'غير مصرح'})
-        
+
         pending_leaves = StudentLeave.query.filter_by(status='معلق').count()
-        
+
         return jsonify({
             'success': True,
             'pending_leaves': pending_leaves
         })
-        
+
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)})
 
@@ -3689,20 +3670,20 @@ def api_head_students_by_level():
     try:
         if 'user_id' not in session or session['user_type'] != 'department_head':
             return jsonify({'success': False, 'error': 'غير مصرح'})
-        
+
         levels_data = db.session.query(
             Level.level_name,
             db.func.count(Student.student_id)
         ).join(Student, Level.level_id == Student.level_id
         ).group_by(Level.level_name).all()
-        
+
         data = [{'level': level, 'count': count} for level, count in levels_data]
-        
+
         return jsonify({
             'success': True,
             'data': data
         })
-        
+
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)})
 
@@ -3712,19 +3693,19 @@ def api_head_recent_activities():
     try:
         if 'user_id' not in session or session['user_type'] != 'department_head':
             return jsonify({'success': False, 'error': 'غير مصرح'})
-        
+
         # بيانات افتراضية
         activities = [
             {'action': 'تسجيل حضور', 'details': '25 طالب', 'time': 'منذ 5 دقائق'},
             {'action': 'تسجيل غياب', 'details': '3 طلاب', 'time': 'منذ ساعة'},
             {'action': 'إضافة طالب', 'details': 'طالب جديد', 'time': 'منذ يوم'}
         ]
-        
+
         return jsonify({
             'success': True,
             'activities': activities
         })
-        
+
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)})
 
@@ -3734,7 +3715,7 @@ def api_head_weekly_attendance():
     try:
         if 'user_id' not in session or session['user_type'] != 'department_head':
             return jsonify({'success': False, 'error': 'غير مصرح'})
-        
+
         # بيانات افتراضية
         weekly_data = [
             {'day': 'الإثنين', 'attendance': 85},
@@ -3743,12 +3724,12 @@ def api_head_weekly_attendance():
             {'day': 'الخميس', 'attendance': 88},
             {'day': 'الجمعة', 'attendance': 82}
         ]
-        
+
         return jsonify({
             'success': True,
             'weekly_data': weekly_data
         })
-        
+
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)})
 
@@ -3756,7 +3737,7 @@ def get_user_type_arabic(user_type):
     """تحويل نوع المستخدم إلى عربي"""
     type_map = {
         'department_head': 'رئيس قسم',
-        'professor': 'أستاذ', 
+        'professor': 'أستاذ',
         'student': 'طالب',
         'registration': 'موظف تسجيل'
     }
@@ -3779,7 +3760,7 @@ def api_students_with_faces():
                 'has_face': True,
                 'photo': student.photo
             })
-        
+
         return jsonify({
             'success': True,
             'students': students_data,
@@ -3799,27 +3780,27 @@ def api_export_absences_excel():
         from_date = data.get('from_date')
         to_date = data.get('to_date')
         department_id = data.get('department_id')
-        
+
         # بناء الاستعلام
         query = db.session.query(
             Absence, Student, Course, Department
         ).join(Student, Absence.student_id == Student.student_id
         ).join(Course, Absence.course_id == Course.course_id
         ).join(Department, Student.department_id == Department.department_id)
-        
+
         if from_date:
             from_date_obj = datetime.strptime(from_date, '%Y-%m-%d').date()
             query = query.filter(Absence.absence_date >= from_date_obj)
-        
+
         if to_date:
             to_date_obj = datetime.strptime(to_date, '%Y-%m-%d').date()
             query = query.filter(Absence.absence_date <= to_date_obj)
-        
+
         if department_id and department_id != "":
             query = query.filter(Student.department_id == department_id)
-        
+
         results = query.order_by(Absence.absence_date.desc()).all()
-        
+
         # تحضير البيانات
         data_list = []
         for absence, student, course, department in results:
@@ -3834,17 +3815,17 @@ def api_export_absences_excel():
                 'القسم': department.name,
                 'تاريخ التسجيل': absence.created_date.strftime('%Y-%m-%d %H:%M') if absence.created_date else '-'
             })
-        
+
         if not data_list:
             return jsonify({'success': False, 'error': 'لا توجد بيانات للتصدير'})
-        
+
         # إنشاء ملف Excel
         df = pd.DataFrame(data_list)
-        
+
         output = BytesIO()
         with pd.ExcelWriter(output, engine='openpyxl') as writer:
             df.to_excel(writer, sheet_name='قائمة الغيابات', index=False)
-            
+
             worksheet = writer.sheets['قائمة الغيابات']
             for column in worksheet.columns:
                 max_length = 0
@@ -3857,18 +3838,18 @@ def api_export_absences_excel():
                         pass
                 adjusted_width = (max_length + 2)
                 worksheet.column_dimensions[column_letter].width = adjusted_width
-        
+
         output.seek(0)
-        
+
         filename = f"قائمة_الغيابات_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
-        
+
         return send_file(
             output,
             mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             as_attachment=True,
             download_name=filename
         )
-        
+
     except Exception as e:
         print(f"❌ خطأ في تصدير الغيابات: {e}")
         return jsonify({'success': False, 'error': str(e)})
@@ -3880,27 +3861,27 @@ def api_get_leaves():
         from_date = request.args.get('from_date')
         to_date = request.args.get('to_date')
         status = request.args.get('status')
-        
+
         query = StudentLeave.query
-        
+
         if from_date:
             from_date_obj = datetime.strptime(from_date, '%Y-%m-%d').date()
             query = query.filter(StudentLeave.leave_date >= from_date_obj)
-        
+
         if to_date:
             to_date_obj = datetime.strptime(to_date, '%Y-%m-%d').date()
             query = query.filter(StudentLeave.leave_date <= to_date_obj)
-        
+
         if status:
             query = query.filter(StudentLeave.status == status)
-        
+
         leaves = query.order_by(StudentLeave.leave_date.desc()).all()
-        
+
         leaves_data = []
         for leave in leaves:
             student = db.session.get(Student, leave.student_id)
             course = db.session.get(Course, leave.course_id)
-            
+
             leaves_data.append({
                 'leave_id': leave.leave_id,
                 'student_name': student.name if student else 'غير معروف',
@@ -3911,9 +3892,9 @@ def api_get_leaves():
                 'status': leave.status,
                 'created_date': leave.created_date.strftime('%Y-%m-%d') if leave.created_date else ''
             })
-        
+
         return jsonify({'success': True, 'leaves': leaves_data})
-        
+
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)})
 
@@ -3925,7 +3906,7 @@ def api_leaves_statistics():
         pending_leaves = StudentLeave.query.filter_by(status='معلق').count()
         approved_leaves = StudentLeave.query.filter_by(status='موافق').count()
         rejected_leaves = StudentLeave.query.filter_by(status='مرفوض').count()
-        
+
         return jsonify({
             'success': True,
             'statistics': {
@@ -3935,7 +3916,7 @@ def api_leaves_statistics():
                 'rejected': rejected_leaves
             }
         })
-        
+
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)})
 
@@ -3945,29 +3926,29 @@ def api_update_leave_status(leave_id):
     try:
         if 'user_id' not in session:
             return jsonify({'success': False, 'error': 'غير مصرح'})
-        
+
         data = request.get_json()
         status = data.get('status')
         notes = data.get('notes', '')
-        
+
         if status not in ['موافق', 'مرفوض', 'معلق']:
             return jsonify({'success': False, 'error': 'حالة غير صالحة'})
-        
+
         leave = db.session.get(StudentLeave, leave_id)
         if not leave:
             return jsonify({'success': False, 'error': 'طلب الإجازة غير موجود'})
-        
+
         leave.status = status
         leave.approved_by = session['user_id']
         leave.approved_date = datetime.now(timezone.utc)
-        
+
         db.session.commit()
-        
+
         return jsonify({
             'success': True,
             'message': f'تم {status} طلب الإجازة بنجاح'
         })
-        
+
     except Exception as e:
         db.session.rollback()
         return jsonify({'success': False, 'error': str(e)})
@@ -3979,7 +3960,7 @@ def api_get_user(user_id):
         user = db.session.get(User, user_id)
         if not user:
             return jsonify({'success': False, 'error': 'المستخدم غير موجود'})
-        
+
         user_data = {
             'user_id': user.user_id,
             'username': user.username,
@@ -3990,22 +3971,22 @@ def api_get_user(user_id):
             'created_at': user.created_at.isoformat() if user.created_at else None,
             'last_login': user.last_login.isoformat() if user.last_login else None
         }
-        
+
         # إضافة معلومات إضافية بناءً على نوع المستخدم
         if user.user_type == 'professor' and user.professor_id:
             professor = db.session.get(Professor, user.professor_id)
             if professor:
                 user_data['professor_name'] = professor.name
                 user_data['professor_code'] = professor.professor_code
-        
+
         elif user.user_type == 'student' and user.student_id:
             student = db.session.get(Student, user.student_id)
             if student:
                 user_data['student_name'] = student.name
                 user_data['student_id'] = student.student_id
-        
+
         return jsonify({'success': True, 'user': user_data})
-        
+
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)})
 
@@ -4015,36 +3996,36 @@ def api_update_user(user_id):
     try:
         if 'user_id' not in session:
             return jsonify({'success': False, 'error': 'غير مصرح'})
-        
+
         data = request.get_json()
         user = db.session.get(User, user_id)
-        
+
         if not user:
             return jsonify({'success': False, 'error': 'المستخدم غير موجود'})
-        
+
         if 'username' in data:
             user.username = data['username']
-        
+
         if 'email' in data:
             # التحقق من البريد الإلكتروني المكرر
             existing_user = User.query.filter_by(email=data['email']).first()
             if existing_user and existing_user.user_id != user_id:
                 return jsonify({'success': False, 'error': 'البريد الإلكتروني مسجل مسبقاً'})
             user.email = data['email']
-        
+
         if 'password' in data and data['password']:
             user.password = generate_password_hash(data['password'])
-        
+
         if 'active' in data:
             user.active = data['active']
-        
+
         db.session.commit()
-        
+
         return jsonify({
             'success': True,
             'message': 'تم تحديث بيانات المستخدم بنجاح'
         })
-        
+
     except Exception as e:
         db.session.rollback()
         return jsonify({'success': False, 'error': str(e)})
@@ -4094,10 +4075,10 @@ def registration_add_head():
     if 'user_id' not in session or session['user_type'] != 'registration':
         flash('يجب تسجيل الدخول كموظف تسجيل', 'error')
         return redirect(url_for('login'))
-    
+
     departments = Department.query.all()
     colleges = College.query.all()
-    return render_template('add_head.html', 
+    return render_template('add_head.html',
                          departments=departments,
                          colleges=colleges)
 
@@ -4107,7 +4088,7 @@ def registration_add_professor():
     if 'user_id' not in session or session['user_type'] != 'registration':
         flash('يجب تسجيل الدخول كموظف تسجيل', 'error')
         return redirect(url_for('login'))
-    
+
     if request.method == 'POST':
         try:
             name = request.form['name']
@@ -4141,7 +4122,7 @@ def registration_add_professor():
                 qualification=qualification,
                 department_id=department_id
             )
-            
+
             db.session.add(professor)
             db.session.commit()
 
@@ -4154,7 +4135,7 @@ def registration_add_professor():
                 professor_id=professor.professor_id,
                 department_id=department_id
             )
-            
+
             db.session.add(user)
             db.session.commit()
 
@@ -4164,7 +4145,7 @@ def registration_add_professor():
         except Exception as e:
             db.session.rollback()
             flash(f'حدث خطأ أثناء إضافة الأستاذ: {str(e)}', 'error')
-    
+
     departments = Department.query.all()
     return render_template('add_professor.html', departments=departments)
 
@@ -4174,10 +4155,10 @@ def registration_user_management():
     if 'user_id' not in session or session['user_type'] != 'registration':
         flash('يجب تسجيل الدخول كموظف تسجيل', 'error')
         return redirect(url_for('login'))
-    
+
     # جلب جميع المستخدمين
     users = User.query.all()
-    
+
     # تحضير بيانات المستخدمين
     users_data = []
     for user in users:
@@ -4191,7 +4172,7 @@ def registration_user_management():
             'created_at': user.created_at.isoformat() if user.created_at else None,
             'last_login': user.last_login.isoformat() if user.last_login else None
         }
-        
+
         # إضافة معلومات إضافية بناءً على نوع المستخدم
         if user.user_type == 'professor' and user.professor_id:
             professor = db.session.get(Professor, user.professor_id)
@@ -4205,9 +4186,9 @@ def registration_user_management():
                 user_info['code'] = student.student_id
         elif user.user_type == 'department_head':
             user_info['real_name'] = 'رئيس القسم'
-        
+
         users_data.append(user_info)
-    
+
     return render_template('user_management.html', users=users_data)
 
 # =============================================
@@ -4220,17 +4201,17 @@ def api_registration_dashboard_stats():
     try:
         if 'user_id' not in session or session['user_type'] != 'registration':
             return jsonify({'success': False, 'error': 'غير مصرح'})
-        
+
         total_students = Student.query.count()
         today = datetime.now().date()
         new_students_today = Student.query.filter(
             Student.registration_date >= today
         ).count()
-        
+
         students_without_faces = Student.query.filter(
             Student.face_embedding.is_(None)
         ).count()
-        
+
         return jsonify({
             'success': True,
             'stats': {
@@ -4249,18 +4230,18 @@ def api_registration_recent_registrations():
     try:
         if 'user_id' not in session or session['user_type'] != 'registration':
             return jsonify({'success': False, 'error': 'غير مصرح'})
-        
+
         recent_students = Student.query.order_by(
             Student.registration_date.desc()
         ).limit(10).all()
-        
+
         students_data = []
         for student in recent_students:
             department_name = "غير محدد"
             if student.department_id:
                 department = db.session.get(Department, student.department_id)
                 department_name = department.name if department else "غير محدد"
-            
+
             students_data.append({
                 'student_id': student.student_id,
                 'name': student.name,
@@ -4268,7 +4249,7 @@ def api_registration_recent_registrations():
                 'department': department_name,
                 'has_face': student.face_embedding is not None
             })
-        
+
         return jsonify({
             'success': True,
             'recent_registrations': students_data
@@ -4282,25 +4263,25 @@ def api_registration_students_without_faces():
     try:
         if 'user_id' not in session or session['user_type'] != 'registration':
             return jsonify({'success': False, 'error': 'غير مصرح'})
-        
+
         students = Student.query.filter(
             Student.face_embedding.is_(None)
         ).limit(20).all()
-        
+
         students_data = []
         for student in students:
             department_name = "غير محدد"
             if student.department_id:
                 department = db.session.get(Department, student.department_id)
                 department_name = department.name if department else "غير محدد"
-            
+
             students_data.append({
                 'student_id': student.student_id,
                 'name': student.name,
                 'department': department_name,
                 'registration_date': student.registration_date.strftime('%Y-%m-%d') if student.registration_date else ''
             })
-        
+
         return jsonify({
             'success': True,
             'students_without_faces': students_data
@@ -4318,7 +4299,7 @@ def registration_add_head_page():
     if 'user_id' not in session or session['user_type'] != 'registration':
         flash('يجب تسجيل الدخول كموظف تسجيل', 'error')
         return redirect(url_for('login'))
-    
+
     departments = Department.query.all()
     return render_template('add_head.html', departments=departments)
 
@@ -4328,7 +4309,7 @@ def registration_add_professor_page():
     if 'user_id' not in session or session['user_type'] != 'registration':
         flash('يجب تسجيل الدخول كموظف تسجيل', 'error')
         return redirect(url_for('login'))
-    
+
     departments = Department.query.all()
     return render_template('add_professor.html', departments=departments)
 
@@ -4347,7 +4328,7 @@ def college_management():
     if 'user_id' not in session:
         flash('يجب تسجيل الدخول أولاً', 'error')
         return redirect(url_for('login'))
-    
+
     return render_template('college_management.html')
 
 @app.route('/api/colleges', methods=['GET', 'POST'])
@@ -4360,10 +4341,10 @@ def api_colleges():
             for college in colleges:
                 # حساب عدد الأقسام
                 department_count = Department.query.filter_by(college_id=college.college_id).count()
-                
+
                 # حساب عدد الطلاب
                 student_count = Student.query.filter_by(college_id=college.college_id).count()
-                
+
                 colleges_data.append({
                     'college_id': college.college_id,
                     'name': college.name,
@@ -4371,34 +4352,34 @@ def api_colleges():
                     'student_count': student_count,
                     'created_date': college.created_date.strftime('%Y-%m-%d') if college.created_date else None
                 })
-            
+
             return jsonify({'success': True, 'colleges': colleges_data})
-        
+
         elif request.method == 'POST':
             if 'user_id' not in session:
                 return jsonify({'success': False, 'error': 'غير مصرح'})
-            
+
             data = request.get_json()
             name = data.get('name')
-            
+
             if not name:
                 return jsonify({'success': False, 'error': 'اسم الكلية مطلوب'})
-            
+
             # التحقق من عدم التكرار
             existing_college = College.query.filter_by(name=name).first()
             if existing_college:
                 return jsonify({'success': False, 'error': 'الكلية موجودة مسبقاً'})
-            
+
             college = College(name=name)
             db.session.add(college)
             db.session.commit()
-            
+
             return jsonify({
                 'success': True,
                 'message': f'تم إضافة الكلية "{name}" بنجاح',
                 'college_id': college.college_id
             })
-            
+
     except Exception as e:
         db.session.rollback()
         return jsonify({'success': False, 'error': str(e)})
@@ -4411,18 +4392,18 @@ def api_departments():
         if request.method == 'GET':
             departments = Department.query.all()
             departments_data = []
-            
+
             for dept in departments:
                 college_name = "غير محدد"
                 if dept.college_id:
                     college = db.session.get(College, dept.college_id)
                     college_name = college.name if college else "غير محدد"
-                
+
                 # حساب الإحصائيات
                 professor_count = Professor.query.filter_by(department_id=dept.department_id).count()
                 student_count = Student.query.filter_by(department_id=dept.department_id).count()
                 course_count = Course.query.filter_by(department_id=dept.department_id).count()
-                
+
                 departments_data.append({
                     'department_id': dept.department_id,
                     'name': dept.name,
@@ -4433,40 +4414,40 @@ def api_departments():
                     'course_count': course_count,
                     'created_date': dept.created_date.strftime('%Y-%m-%d') if dept.created_date else None
                 })
-            
+
             return jsonify({'success': True, 'departments': departments_data})
-        
+
         elif request.method == 'POST':
             if 'user_id' not in session:
                 return jsonify({'success': False, 'error': 'غير مصرح'})
-            
+
             data = request.get_json()
             name = data.get('name')
             college_id = data.get('college_id')
-            
+
             if not name or not college_id:
                 return jsonify({'success': False, 'error': 'جميع الحقول مطلوبة'})
-            
+
             # التحقق من وجود الكلية
             college = db.session.get(College, college_id)
             if not college:
                 return jsonify({'success': False, 'error': 'الكلية غير موجودة'})
-            
+
             # التحقق من عدم التكرار
             existing_dept = Department.query.filter_by(name=name, college_id=college_id).first()
             if existing_dept:
                 return jsonify({'success': False, 'error': 'القسم موجود مسبقاً في هذه الكلية'})
-            
+
             department = Department(name=name, college_id=college_id)
             db.session.add(department)
             db.session.commit()
-            
+
             return jsonify({
                 'success': True,
                 'message': f'تم إضافة القسم "{name}" بنجاح',
                 'department_id': department.department_id
             })
-            
+
     except Exception as e:
         db.session.rollback()
         return jsonify({'success': False, 'error': str(e)})
@@ -4479,46 +4460,46 @@ def api_levels():
         if request.method == 'GET':
             levels = Level.query.order_by(Level.level_number).all()
             levels_data = []
-            
+
             for level in levels:
                 # حساب عدد الطلاب في هذه المرحلة
                 student_count = Student.query.filter_by(level_id=level.level_id).count()
-                
+
                 levels_data.append({
                     'level_id': level.level_id,
                     'level_name': level.level_name,
                     'level_number': level.level_number,
                     'student_count': student_count
                 })
-            
+
             return jsonify({'success': True, 'levels': levels_data})
-        
+
         elif request.method == 'POST':
             if 'user_id' not in session:
                 return jsonify({'success': False, 'error': 'غير مصرح'})
-            
+
             data = request.get_json()
             level_name = data.get('level_name')
             level_number = data.get('level_number')
-            
+
             if not level_name or not level_number:
                 return jsonify({'success': False, 'error': 'جميع الحقول مطلوبة'})
-            
+
             # التحقق من عدم تكرار رقم المرحلة
             existing_level = Level.query.filter_by(level_number=level_number).first()
             if existing_level:
                 return jsonify({'success': False, 'error': f'رقم المرحلة {level_number} مستخدم مسبقاً'})
-            
+
             level = Level(level_name=level_name, level_number=level_number)
             db.session.add(level)
             db.session.commit()
-            
+
             return jsonify({
                 'success': True,
                 'message': f'تم إضافة المرحلة "{level_name}" بنجاح',
                 'level_id': level.level_id
             })
-            
+
     except Exception as e:
         db.session.rollback()
         return jsonify({'success': False, 'error': str(e)})
@@ -4542,38 +4523,38 @@ def api_college_management():
                     'name': college.name,
                     'created_date': college.created_date.strftime('%Y-%m-%d') if college.created_date else None
                 })
-            
+
             return jsonify({'success': True, 'colleges': colleges_data})
-        
+
         elif request.method == 'POST':
             data = request.get_json()
             name = data.get('name')
-            
+
             if not name:
                 return jsonify({'success': False, 'error': 'اسم الكلية مطلوب'})
-            
+
             existing_college = College.query.filter_by(name=name).first()
             if existing_college:
                 return jsonify({'success': False, 'error': 'الكلية موجودة مسبقاً'})
-            
+
             college = College(name=name)
             db.session.add(college)
             db.session.flush()  # للحصول على ID قبل الـ commit
-            
+
             # الحصول على بيانات الكلية المضافة
             college_data = {
                 'college_id': college.college_id,
                 'name': college.name
             }
-            
+
             db.session.commit()
-            
+
             return jsonify({
                 'success': True,
                 'message': f'تم إضافة الكلية "{name}" بنجاح',
                 'college': college_data
             })
-            
+
     except Exception as e:
         db.session.rollback()
         print(f"❌ خطأ في إضافة الكلية: {e}")
@@ -4596,37 +4577,37 @@ def api_colleges_simple():
                     'name': college.name,
                     'created_date': college.created_date.strftime('%Y-%m-%d') if college.created_date else None
                 })
-            
+
             return jsonify({'success': True, 'colleges': colleges_data})
-        
+
         elif request.method == 'POST':
             data = request.get_json()
             name = data.get('name')
-            
+
             if not name:
                 return jsonify({'success': False, 'error': 'اسم الكلية مطلوب'})
-            
+
             existing_college = College.query.filter_by(name=name).first()
             if existing_college:
                 return jsonify({'success': False, 'error': 'الكلية موجودة مسبقاً'})
-            
+
             college = College(name=name)
             db.session.add(college)
             db.session.flush()
-            
+
             college_data = {
                 'college_id': college.college_id,
                 'name': college.name
             }
-            
+
             db.session.commit()
-            
+
             return jsonify({
                 'success': True,
                 'message': f'تم إضافة الكلية "{name}" بنجاح',
                 'college': college_data
             })
-            
+
     except Exception as e:
         db.session.rollback()
         print(f"❌ خطأ في إدارة الكليات: {e}")
@@ -4638,18 +4619,18 @@ def api_departments_by_college(college_id):
     try:
         departments = Department.query.filter_by(college_id=college_id).all()
         departments_data = []
-        
+
         for dept in departments:
             departments_data.append({
                 'department_id': dept.department_id,
                 'name': dept.name
             })
-        
+
         return jsonify({
             'success': True,
             'departments': departments_data
         })
-        
+
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)})
 
@@ -4666,7 +4647,7 @@ def api_college_management_all_data():
                 'name': college.name,
                 'created_date': college.created_date.strftime('%Y-%m-%d') if college.created_date else None
             })
-        
+
         # جلب الأقسام
         departments = Department.query.all()
         departments_data = []
@@ -4675,7 +4656,7 @@ def api_college_management_all_data():
             if dept.college_id:
                 college = db.session.get(College, dept.college_id)
                 college_name = college.name if college else "غير محدد"
-            
+
             departments_data.append({
                 'department_id': dept.department_id,
                 'name': dept.name,
@@ -4683,7 +4664,7 @@ def api_college_management_all_data():
                 'college_name': college_name,
                 'created_date': dept.created_date.strftime('%Y-%m-%d') if dept.created_date else None
             })
-        
+
         # جلب المراحل
         levels = Level.query.all()
         levels_data = []
@@ -4693,14 +4674,14 @@ def api_college_management_all_data():
                 'level_name': level.level_name,
                 'level_number': level.level_number
             })
-        
+
         return jsonify({
             'success': True,
             'colleges': colleges_data,
             'departments': departments_data,
             'levels': levels_data
         })
-        
+
     except Exception as e:
         print(f"❌ خطأ في جلب جميع البيانات: {e}")
         return jsonify({'success': False, 'error': str(e)})
@@ -4712,7 +4693,7 @@ def api_college_detail(college_id):
         college = db.session.get(College, college_id)
         if not college:
             return jsonify({'success': False, 'error': 'الكلية غير موجودة'})
-        
+
         if request.method == 'GET':
             return jsonify({
                 'success': True,
@@ -4722,22 +4703,22 @@ def api_college_detail(college_id):
                     'created_date': college.created_date.strftime('%Y-%m-%d') if college.created_date else None
                 }
             })
-        
+
         elif request.method == 'PUT':
             data = request.get_json()
             name = data.get('name')
-            
+
             if not name:
                 return jsonify({'success': False, 'error': 'اسم الكلية مطلوب'})
-            
+
             college.name = name
             db.session.commit()
-            
+
             return jsonify({
                 'success': True,
                 'message': f'تم تحديث الكلية بنجاح'
             })
-        
+
         elif request.method == 'DELETE':
             # التحقق من وجود أقسام مرتبطة
             departments_count = Department.query.filter_by(college_id=college_id).count()
@@ -4746,15 +4727,15 @@ def api_college_detail(college_id):
                     'success': False,
                     'error': f'لا يمكن حذف الكلية لأنها تحتوي على {departments_count} قسم'
                 })
-            
+
             db.session.delete(college)
             db.session.commit()
-            
+
             return jsonify({
                 'success': True,
                 'message': f'تم حذف الكلية "{college.name}" بنجاح'
             })
-            
+
     except Exception as e:
         db.session.rollback()
         return jsonify({'success': False, 'error': str(e)})
@@ -4766,13 +4747,13 @@ def api_department_detail(department_id):
         department = db.session.get(Department, department_id)
         if not department:
             return jsonify({'success': False, 'error': 'القسم غير موجود'})
-        
+
         if request.method == 'GET':
             college_name = "غير محدد"
             if department.college_id:
                 college = db.session.get(College, department.college_id)
                 college_name = college.name if college else "غير محدد"
-            
+
             return jsonify({
                 'success': True,
                 'department': {
@@ -4783,49 +4764,49 @@ def api_department_detail(department_id):
                     'created_date': department.created_date.strftime('%Y-%m-%d') if department.created_date else None
                 }
             })
-        
+
         elif request.method == 'PUT':
             data = request.get_json()
             name = data.get('name')
             college_id = data.get('college_id')
-            
+
             if not name or not college_id:
                 return jsonify({'success': False, 'error': 'جميع الحقول مطلوبة'})
-            
+
             # التحقق من وجود الكلية
             college = db.session.get(College, college_id)
             if not college:
                 return jsonify({'success': False, 'error': 'الكلية غير موجودة'})
-            
+
             department.name = name
             department.college_id = college_id
             db.session.commit()
-            
+
             return jsonify({
                 'success': True,
                 'message': 'تم تحديث القسم بنجاح'
             })
-        
+
         elif request.method == 'DELETE':
             # التحقق من وجود بيانات مرتبطة
             professor_count = Professor.query.filter_by(department_id=department_id).count()
             student_count = Student.query.filter_by(department_id=department_id).count()
             course_count = Course.query.filter_by(department_id=department_id).count()
-            
+
             if professor_count > 0 or student_count > 0 or course_count > 0:
                 return jsonify({
                     'success': False,
                     'error': f'لا يمكن حذف القسم لأنه يحتوي على: {professor_count} أستاذ، {student_count} طالب، {course_count} مادة'
                 })
-            
+
             db.session.delete(department)
             db.session.commit()
-            
+
             return jsonify({
                 'success': True,
                 'message': f'تم حذف القسم "{department.name}" بنجاح'
             })
-            
+
     except Exception as e:
         db.session.rollback()
         return jsonify({'success': False, 'error': str(e)})
@@ -4837,7 +4818,7 @@ def api_level_detail(level_id):
         level = db.session.get(Level, level_id)
         if not level:
             return jsonify({'success': False, 'error': 'المرحلة غير موجودة'})
-        
+
         if request.method == 'GET':
             return jsonify({
                 'success': True,
@@ -4847,30 +4828,30 @@ def api_level_detail(level_id):
                     'level_number': level.level_number
                 }
             })
-        
+
         elif request.method == 'PUT':
             data = request.get_json()
             level_name = data.get('level_name')
             level_number = data.get('level_number')
-            
+
             if not level_name or not level_number:
                 return jsonify({'success': False, 'error': 'جميع الحقول مطلوبة'})
-            
+
             # التحقق من عدم تكرار رقم المرحلة (إذا تم تغييره)
             if level.level_number != int(level_number):
                 existing_level = Level.query.filter_by(level_number=level_number).first()
                 if existing_level:
                     return jsonify({'success': False, 'error': f'رقم المرحلة {level_number} مستخدم مسبقاً'})
-            
+
             level.level_name = level_name
             level.level_number = level_number
             db.session.commit()
-            
+
             return jsonify({
                 'success': True,
                 'message': 'تم تحديث المرحلة بنجاح'
             })
-        
+
         elif request.method == 'DELETE':
             # التحقق من وجود طلاب في هذه المرحلة
             student_count = Student.query.filter_by(level_id=level_id).count()
@@ -4879,15 +4860,15 @@ def api_level_detail(level_id):
                     'success': False,
                     'error': f'لا يمكن حذف المرحلة لأنها تحتوي على {student_count} طالب'
                 })
-            
+
             db.session.delete(level)
             db.session.commit()
-            
+
             return jsonify({
                 'success': True,
                 'message': f'تم حذف المرحلة "{level.level_name}" بنجاح'
             })
-            
+
     except Exception as e:
         db.session.rollback()
         return jsonify({'success': False, 'error': str(e)})
@@ -4898,30 +4879,30 @@ def api_add_head():
     try:
         if 'user_id' not in session or session['user_type'] != 'registration':
             return jsonify({'success': False, 'error': 'غير مصرح'})
-        
+
         data = request.get_json()
-        
+
         # التحقق من البيانات المطلوبة
         required_fields = ['name', 'email', 'code', 'department_id', 'password']
         for field in required_fields:
             if not data.get(field):
                 return jsonify({'success': False, 'error': f'حقل {field} مطلوب'})
-        
+
         # التحقق من البريد الإلكتروني المكرر
         existing_user = User.query.filter_by(email=data['email']).first()
         if existing_user:
             return jsonify({'success': False, 'error': 'البريد الإلكتروني مسجل مسبقاً'})
-        
+
         # التحقق من الكود المكرر
         existing_code = User.query.filter_by(username=data['code']).first()
         if existing_code:
             return jsonify({'success': False, 'error': 'الرمز مسجل مسبقاً'})
-        
+
         # التحقق من وجود القسم
         department = db.session.get(Department, data['department_id'])
         if not department:
             return jsonify({'success': False, 'error': 'القسم غير موجود'})
-        
+
         # إنشاء المستخدم كرئيس قسم
         user = User(
             username=data['code'],
@@ -4931,16 +4912,16 @@ def api_add_head():
             department_id=data['department_id'],
             active=True
         )
-        
+
         db.session.add(user)
         db.session.commit()
-        
+
         return jsonify({
             'success': True,
             'message': f'تم إضافة رئيس القسم {data["name"]} بنجاح',
             'user_id': user.user_id
         })
-        
+
     except Exception as e:
         db.session.rollback()
         return jsonify({'success': False, 'error': str(e)})
@@ -4954,14 +4935,14 @@ def api_recent_heads():
                          .order_by(User.created_at.desc())\
                          .limit(5)\
                          .all()
-        
+
         heads_data = []
         for head in heads:
             department_name = "غير محدد"
             if head.department_id:
                 department = db.session.get(Department, head.department_id)
                 department_name = department.name if department else "غير محدد"
-            
+
             heads_data.append({
                 'user_id': head.user_id,
                 'username': head.username,
@@ -4970,13 +4951,13 @@ def api_recent_heads():
                 'department_name': department_name,
                 'created_at': head.created_at.strftime('%Y-%m-%d') if head.created_at else None
             })
-        
+
         return jsonify({'success': True, 'heads': heads_data})
-        
+
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)})
-    
-    
+
+
 # =============================================
 # تشغيل التطبيق
 # =============================================
@@ -4986,12 +4967,13 @@ if __name__ == '__main__':
         os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
         os.makedirs(os.path.join(app.config['UPLOAD_FOLDER'], 'students'), exist_ok=True)
         os.makedirs(os.path.join('static', 'exports'), exist_ok=True)
-        
+
         if check_database_connection():
+            db.create_all()
             create_admin_user()
             sync_users_from_database()
             initialize_face_system()
-            
+
             print("🚀 نظام الحضور الذكي الحقيقي يعمل الآن مع face_recognition!")
             print("🌐 افتح المتصفح على: http://localhost:5000")
             print("")
@@ -5010,7 +4992,7 @@ if __name__ == '__main__':
             print("   ✅ لوحة تحكم الأستاذ المتكاملة")
             print("   ✅ جميع الـ APIs المطلوبة")
             print("   ✅ صفحة تصحيح النظام: http://localhost:5000/debug")
-            
+
             app.run(debug=True, host='0.0.0.0', port=5000)
         else:
             print("❌ فشل تشغيل التطبيق بسبب مشكلة في الاتصال بقاعدة البيانات")

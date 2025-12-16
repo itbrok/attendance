@@ -6,11 +6,11 @@ class Config:
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     UPLOAD_FOLDER = 'static/uploads'
     MAX_CONTENT_LENGTH = 16 * 1024 * 1024  # 16MB max file size
-    
+
     # إعدادات التعرف على الوجه
     FACE_RECOGNITION_THRESHOLD = 0.6
     FACE_DETECTION_MODEL = 'hog'  # أو 'cnn' للأجهزة القوية
-    
+
     # إعدادات الحضور
     ALLOWED_LATE_MINUTES = 15
     REQUIRED_ATTENDANCE_PERCENTAGE = 75
